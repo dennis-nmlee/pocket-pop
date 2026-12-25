@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="yue-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#31bff9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pocket Pop">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="幫餅仔搞個一歲生日派對！單手試玩 5 個小遊戲，聽盡 80 款 ASMR 聲效。">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Pocket Pop • 免費試玩 · 5 關</title>
+<link rel="icon" href="i3.webp">
+<link rel="preload" href="pop.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="birthday.webp" as="image" fetchpriority="high">
+<link rel="preload" href="car.webp" as="image">
+<link rel="preload" href="mud.webp" as="image">
+<link rel="stylesheet" href="pop.css?v=5">
+</head>
+<body>
+<section id="story" aria-labelledby="brand">
+ <div id="postcard">
+  <div class="wordmark">
+   <h1 id="brand">Pocket <span>Pop</span></h1>
+   <div id="ribbon">免費試玩 · 5 關</div>
+  </div>
+  <div class="invitation">
+   <div id="medal" hidden></div>
+   <p id="storyText">餅仔今日一歲喇！佢話想要條樹枝，點知羊咩咩包起成個沙灘幫佢慶祝！</p>
+   <button id="storyGo" disabled>開派對喇！</button>
+   <div id="storyLang"></div>
+  </div>
+ </div>
+</section>
+<main id="play" class="washing" hidden>
+  <div id="world"></div><canvas id="wings" aria-hidden="true" hidden></canvas><canvas id="back" aria-hidden="true"></canvas>
+  <canvas id="game" aria-label="用一隻手指或者滑鼠玩"></canvas>
+  <header>
+   <button id="level" class="capsule" aria-label="生日相簿"><img src="i1.webp" alt=""><b id="number">1 / 5</b></button>
+   <button id="cash" class="capsule" aria-label="去金幣小店"><img src="i0.webp" alt=""><b id="coins">0</b></button>
+   <button id="pause" aria-label="暫停同設定"><img src="i2.webp" alt=""></button>
+  </header>
+  <section id="task">
+    <h1 id="title">洗車仔</h1>
+    <div class="bar" role="progressbar" aria-label="呢關嘅進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div><b id="pct">0%</b></div>
+    <div id="combo" hidden></div>
+  </section>
+  <footer>
+    <div id="hint" aria-live="polite">用手指掃走車身啲泥</div>
+    <div id="tools" aria-label="捽走啲泥、沖水、抹到令一令"></div>
+  </footer>
+  <div id="loading" hidden>準備緊…</div>
+  <button id="audioTip" hidden>撳一下開聲</button>
+  <div id="win" hidden></div>
+</main>
+<dialog id="sheet"><div id="panel"></div></dialog>
+<script src="cues.js"></script>
+<script src="shine.js?v=4"></script><script src="smash.js?v=4"></script><script src="kitchen.js?v=4"></script><script src="workshop.js?v=4"></script>
+<script src="demo.js?v=1"></script>
+</body>
+</html>
