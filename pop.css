@@ -154,3 +154,57 @@ dialog{max-height:min(90dvh,calc(100dvh - env(safe-area-inset-bottom,0px) - env(
 .sample.play{animation:listen 1s ease-in-out infinite alternate}
 @keyframes listen{from{box-shadow:0 3px 0 #eba92e}to{box-shadow:0 2px 0 #e59c00,0 0 0 4px #ffda5570}}
 @media(prefers-reduced-motion:reduce){.sample.play{animation:none}}
+
+/* A birthday invitation that becomes a keepsake at the end. */
+#story{--art:url("birthday.webp");position:fixed;inset:0;isolation:isolate;overflow:hidden;display:grid;place-items:center;text-align:center}
+#story.ending{--art:url("partyend.webp");background:#ffb37b}
+#story:before{content:"";position:absolute;inset:-7%;background:var(--art) center/100% 100% no-repeat;filter:blur(32px) saturate(.97);z-index:-2}
+#postcard{height:100%;width:66.6667dvh;position:absolute;inset:0;left:50%;transform:translateX(-50%);background:var(--art) center/auto 100% no-repeat;box-shadow:0 0 65px #12407659}
+.wordmark,.invitation{position:absolute;left:50%;transform:translateX(-50%);width:min(90vw,57dvh);display:grid;justify-items:center}
+.wordmark{top:max(calc(var(--safe) + 1dvh),3.5dvh);transform:translateX(-50%) rotate(-4deg);filter:drop-shadow(0 3px 1px #102f6d40)}
+#brand{font-size:min(14.8vw,9.2dvh);letter-spacing:-.036em;line-height:1;color:#fffdfa;filter:drop-shadow(0 .066em #163f84) drop-shadow(0 .048em #0a2b66);-webkit-text-stroke:.052em currentColor;text-shadow:-.06em -.04em #153a7f,.054em -.04em #153a7f,-.06em .05em #153a7f,.064em .05em #153a7f,0 .09em #153a7f}
+#brand span{color:#ffdf36;display:inline-block;transform:rotate(5deg)}
+.ending #brand{font-size:min(10.7vw,6.85dvh)}
+#ribbon{background:linear-gradient(#ff7877,#f72e62 65%,#ff3566);color:white;border:.125em solid white;box-shadow:0 .16em #af1945,0 .25em .3em #20377554;line-height:1;padding:.23em 1em .29em;margin-top:.28em;border-radius:2em;font-size:min(5.3vw,3.35dvh);text-shadow:0 .1em #b62c4c;-webkit-text-stroke:.025em;rotate:2deg}
+.invitation{bottom:max(calc(var(--edge) + 1.4dvh),4.7dvh);background:linear-gradient(#fffef6fa,#fff5dffd);border:3px solid white;border-radius:min(7.4vw,4dvh);padding:min(4.6vw,2.5dvh) min(4vw,2.5dvh) min(5.5vw,3.2dvh);box-shadow:0 5px #edb975,0 11px 23px #af503c50;color:#153d70}
+#storyText{font-size:clamp(15px,min(5.15vw,2.84dvh),27px);line-height:1.29;margin:0;text-wrap:balance}
+#storyGo,.note .prime{color:white;text-align:center;background:linear-gradient(#ff8269,#ff3d60 62%,#fc3263);text-shadow:0 .09em #b82344;-webkit-text-stroke:.026em;border:.1em solid #fff;border-radius:2em;min-height:48px;box-shadow:inset 0 .1em #ffa78d,0 .19em #bc2051,0 .34em .5em #a9343b47;font-size:clamp(18px,min(6vw,3.7dvh),34px);letter-spacing:-.01em;line-height:1.16;width:100%;margin:min(1.8dvh,4vw) 0 0;padding:.46em .24em}
+#storyGo:after{content:"";display:inline-block;border:solid white;border-width:0 .15em .15em 0;width:.32em;height:.32em;transform:rotate(-45deg);margin:0 .09em .09em .4em;filter:drop-shadow(-.05em .05em #ba1949)}
+#medal{background:#103873;display:flex;align-items:center;border-radius:40px;color:#fff;padding:2px .8em 2px 1em;border:2px solid white;box-shadow:0 3px #072553;font-size:clamp(15px,min(4.7vw,2.4dvh),22px);margin:calc(-1 * min(4.6vw,2.5dvh) - 1.25em) 0 .57em}
+#medal img{width:1.7em}
+.ending #storyText{font-size:clamp(14px,min(4.8vw,2.54dvh),25px)}
+.note{background:linear-gradient(#fffef9,#fff1d5);box-shadow:0 6px 0 #e9a554,0 22px 70px #00264fc9}
+.note .paneltop{background:none;justify-content:center}
+.note .prime{margin:2px 0 5px;font-size:clamp(18px,5.35vw,22px)}
+.note p{font-size:clamp(16px,4.7vw,19px);text-wrap:balance;color:var(--navy);margin:14px 0}
+.ticket{display:flex;align-items:center;color:#087099;gap:6px;justify-content:space-evenly;border-block:2px dashed #edd7ad;padding:8px 0}
+.ticket>img,.memory>img{width:70px;height:60px;object-fit:contain;border-radius:12px}
+.ticket>img.scene,.memory>img.scene{object-fit:cover}
+.memory{display:flex;gap:12px;text-align:left;align-items:center;border-top:2px dashed #bedfe9;padding:10px 0;font-size:16px}
+.memory p{margin:4px 0 0;font-size:14px;line-height:1.3}
+.memory:not(.collected) img{opacity:.7}
+@media(min-aspect-ratio:1/1){
+ #story:before{filter:blur(40px) saturate(1.2);opacity:.79}
+ #postcard{width:min(92vw,135dvh);height:96dvh;top:2dvh;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:min(4vw,6dvh)}
+ #postcard:before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%) rotate(-3deg);border:min(1dvh,6px) solid white;border-radius:6%;width:44%;aspect-ratio:2/3;background:var(--art) center/cover;box-shadow:0 8px 30px #15457966}
+ .wordmark,.invitation{position:relative;left:auto;top:auto;bottom:auto;width:49%;transform:none}
+ .wordmark{transform:rotate(-4deg)}
+ #brand{font-size:min(7.48vw,11dvh)}
+ .ending #brand{font-size:min(5.5vw,8dvh)}
+ #ribbon{font-size:min(2.9vw,4.3dvh)}
+ #storyText,.ending #storyText{font-size:clamp(15px,min(2.9vw,4.5dvh),30px)}
+ #storyGo{font-size:clamp(16px,min(3vw,5.1dvh),34px);margin-top:2.8dvh}
+ #medal{font-size:min(2.5vw,4.2dvh)}
+}
+@media(max-height:620px) and (orientation:portrait){
+ .invitation{bottom:calc(var(--edge) + 6px);padding:12px 12px 16px}
+ #storyText{font-size:15px}
+ #storyGo{min-height:44px;font-size:18px;margin-top:9px}
+}
+@media(max-height:385px) and (orientation:landscape){
+ .note #panel{padding:5px 12px 13px}
+ .ticket>img{height:40px}
+ .note p{font-size:16px;margin:8px 0}
+ .note .prime{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){.wordmark{animation:bob 4.5s ease-in-out infinite}@keyframes bob{50%{translate:0 4px}}}

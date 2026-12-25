@@ -14,11 +14,19 @@ const list=[
  ['Sneaker Scrub','a3','shoe'],['Screw Sort','d4','bay'],['Sushi Roll','c3','table'],['Fossil Dig','a5','fossil'],['Neon Circuit','d2','bay'],['Chop Shop','b4','sand'],['Dish Duty','a4','plate'],
  ['Dumpling Press','c4','table'],['Keycap Lab','d3','bay'],['Frosty Glass','a7','glass'],['Domino Run','b5','sand'],['Scoop Shop','c5','table'],['Safe Cracker','d5','bay']
 ].map(([name,mode,bg])=>({name,fn:stations[mode[0]],idx:+mode[1],bg}));
-const localKey='pocket.pop.v1';
-let saved={level:0,bank:0,best:0,mode:2,light:matchMedia('(prefers-reduced-motion: reduce)').matches,style:0,bought:[0],done:[]};
-try{Object.assign(saved,JSON.parse(localStorage.getItem(localKey)||'{}'))}catch{}
+const localKey='pocket.pop.birthday.v1';
+let saved={level:0,bank:0,best:0,mode:2,music:true,light:matchMedia('(prefers-reduced-motion: reduce)').matches,style:0,bought:[0],done:[]};
+try{
+ const data=JSON.parse(localStorage.getItem(localKey)||localStorage.getItem('pocket.pop.v1')||'{}');
+ for(const key of Object.keys(saved))if(typeof data[key]===typeof saved[key])saved[key]=data[key]
+}catch{}
+saved.level=clamp(floor(saved.level)||0,0,list.length);
+saved.done=seq(saved.level,i=>i);
+if(![0,1,2].includes(saved.mode))saved.mode=2;
+if(!Array.isArray(saved.bought))saved.bought=[0];
+if(![0,1,2,3,4].includes(saved.style))saved.style=0;
 const save=()=>{try{localStorage.setItem(localKey,JSON.stringify(saved))}catch{}};
-let level=0,job,game,time=0,prev=0,hold=null,px=0,py=0,finish=0,progress=0,loading=true,bonus=0,earned=0,hits=0,chain=0,mult=1,peak=0,last=-99,glints=[],floats=[],gate=-10,pending=0,phase=0,roundNo=0,at=0,s=1,w=0,h=0,dpr=1,offsetX=0,offsetY=0,trial=false,session=0,stamp=0;
+let level=0,job,game,time=0,prev=0,hold=null,px=0,py=0,finish=0,progress=0,loading=true,bonus=0,earned=0,hits=0,chain=0,mult=1,peak=0,last=-99,glints=[],floats=[],gate=-10,pending=0,phase=0,s=1,w=0,h=0,dpr=1,offsetX=0,offsetY=0,session=0,stamp=0;
 const cache=new Map();
 const getImage=name=>cache.get(name);
 function preload(name){
@@ -43,6 +51,69 @@ const sound=(()=>{
  let trail=null,audition=null,latest=null;
  const packOf=i=>i<14?0:i<28?1:i<41?2:i<54?3:i<67?4:5;
  const backup=i=>i<80?packOf(i):i===80||i===83||i===84||i===85?7:i>=86?8:6;
+ // One music channel, mixed separately from the recorded close-ups. The two
+ // beach tunes play in full across level changes. The birthday cue plays once.
+ let bus,record=null,request=0,wanted=-1,mutedForShelf=false,ducking=false,releaseMix,prepared=null;
+ function setupMusic(comp){
+  bus=ctx.createGain();bus.gain.value=0;bus.connect(comp);
+  request++;record=prepared=null;
+  if(wanted>=0)score()
+ }
+ function mix(){
+  if(!bus)return;
+  const volume=mutedForShelf||!saved.music||saved.mode!==2?0:wanted===2?.64:ducking?.125:.285;
+  bus.gain.setTargetAtTime(volume,now(),volume===0?.014:ducking?.032:.20);
+ }
+ function duck(){clearTimeout(releaseMix);if(!ducking){ducking=true;mix()}}
+ function unduck(){clearTimeout(releaseMix);releaseMix=setTimeout(()=>{ducking=false;mix()},370)}
+ function solo(val){mutedForShelf=val;mix()}
+ function readTrack(id){
+  if(prepared?.id===id)return prepared.task;
+  const context=ctx,abort=new AbortController(),limit=setTimeout(()=>abort.abort(),18000);
+  let task=fetch('party'+id+'.mp3',{signal:abort.signal}).then(r=>{
+   if(!r.ok)throw Error(r.status);return r.arrayBuffer()
+  }).then(data=>new Promise((resolve,reject)=>context.decodeAudioData(data,resolve,reject)))
+   .then(b=>{if(b.duration<[76,74,35][id])throw Error('short track');return b})
+   .catch(()=>{if(prepared?.task===task)prepared=null;return null}).finally(()=>clearTimeout(limit));
+  prepared={id,task};return task
+ }
+ function endRecord(){
+  if(!record)return;
+  const {src,level}=record;record=null;src.onended=null;
+  level.gain.setTargetAtTime(0,now(),.052);
+  try{src.stop(now()+.32)}catch{}
+ }
+ function score(id=wanted){
+  wanted=id;mix();
+  if(!bus)return;
+  if(id<0||!saved.music||saved.mode!==2){
+   request++;endRecord();prepared=null;return
+  }
+  if(record?.id===id)return;
+  endRecord();
+  const token=++request;
+  function attempt(n){
+   readTrack(id).then(buffer=>{
+    if(token!==request||ctx.state==='closed')return;
+    if(!buffer){if(n<2)setTimeout(()=>{if(token===request)attempt(n+1)},1800*(n+1));return}
+    let src=ctx.createBufferSource(),level=ctx.createGain();
+    src.buffer=buffer;src.connect(level);level.connect(bus);
+    level.gain.value=0;level.gain.setTargetAtTime(1,now(),.13);
+    record={id,src,level};
+    src.onended=()=>{
+     if(request!==token||record?.src!==src)return;
+     record=null;
+     if(id!==2)score(1-id)
+    };
+    src.start();
+    if(id!==2)setTimeout(()=>{
+     if(request===token&&!document.hidden&&!navigator.connection?.saveData)readTrack(1-id)
+    },(buffer.duration-9)*1000)
+   })
+  }
+  attempt(0)
+ }
+ function accompany(){score(wanted===1?1:0)}
  function prime(){
   if(startup)return;
   const raw=atob(starter64),data=ctx.createBuffer(1,raw.length/2,16000),ch=data.getChannelData(0);
@@ -102,6 +173,7 @@ const sound=(()=>{
     comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;
     master=ctx.createGain();master.gain.value=.80;master.connect(comp);
     comp.connect(ctx.destination);
+    setupMusic(comp);
     prime();
     ctx.addEventListener('statechange',()=>{if(context===ctx)recover()});
    }
@@ -170,7 +242,7 @@ const sound=(()=>{
   // timing, and separate simultaneous clicks from a single fast swipe.
   whenReady(()=>{
    const time=now(),same=lanes[k],layer=trail&&trail.until>time;
-   const pop=job.fn==='rush'||(job.fn==='smash'&&job.idx===2);
+   const pop=(job.fn==='smash'&&job.idx===2);
    const rapid=pop||k>=3;
    const spacing=rapid?.045:layer?.16:.105;
    const playAt=max(time,same+spacing);
@@ -304,14 +376,14 @@ const sound=(()=>{
    if(!ctx||ctx.state!=='running')open()
   }
  }
- // No additional start button. The first touch primes Safari as well as Chrome.
+ // Let the first touch prime Safari as well as Chrome.
  for(let ev of ['pointerdown','pointerup','touchstart','touchend','click','keydown'])
   document.addEventListener(ev,unlock,{capture:true,passive:true});
  window.addEventListener('pageshow',()=>{if(armed)unlock()});
  window.addEventListener('focus',()=>{if(armed)unlock()});
- window.addEventListener('online',()=>{failure.clear();if(armed)warm(bank)});
+ window.addEventListener('online',()=>{failure.clear();if(armed){warm(bank);score()}});
  if(saved.mode)network(bank);
- return {open,hitSound,fx,stroke,preload,stop,background,sample,closeShelf,fadeTrail,unlock}
+ return {accompany,score,duck,unduck,solo,open,hitSound,fx,stroke,preload,stop,background,sample,closeShelf,fadeTrail,unlock}
 })();
 const audioOn=sound.open,play=sound.hitSound;
 let lastWhoosh=-1;
@@ -365,6 +437,7 @@ function background(){
  }
 }
 function resize(){
+ if($('play').hidden)return;
  w=$('play').clientWidth;h=$('play').clientHeight;const car=job?.bg==='car';
  s=min(w/400,h/(car?610:732));
  // Reserve two slim side rails for controls when a phone is turned sideways.
@@ -432,24 +505,28 @@ function hit(x,y,p,id){
   }
  }
  if(progress===1){
-  sound.fadeTrail(.27);finish=time||.001;hold=null;earned+=76+roundNo*15;
+  sound.unduck();sound.fadeTrail(.27);finish=time||.001;hold=null;earned+=76;
   saved.bank+=earned;saved.best=max(saved.best,peak);
   if(!saved.done.includes(level))saved.done.push(level);
-  if(!trial&&!isRush)saved.level=min(104,level+1);
+  saved.level=level+1;
   save();play(83,x,.82);burst(200,201,66,true);
   $('combo').hidden=true;footer.hidden=true;$('win').hidden=false;
   $('win').innerHTML='<img src="i1.webp" alt=""> +'+earned+' <img src="i0.webp" alt="">';
  }
  update()
 }
-const api={hint,stage:changeTool,hit,sfx,stroke:sound.stroke,image:getImage};
-let isRush=false,holdClock=0;
-async function start(n,asTrial=false,extra=false){
- sound.stop();isRush=extra;
- const turn=++session;trial=asTrial;level=n;at=n%26;roundNo=floor(n/26);job=extra?{fn:'rush',name:'Coin Rush',idx:at,bg:'beach'}:list[at];game=null;hold=null;loading=true;
+const photographs=['sheep','dog','apple'];
+const api={photo:i=>getImage(photographs[i]),hint,stage:changeTool,hit,sfx,stroke:sound.stroke,image:getImage};
+let holdClock=0;
+async function start(n){
+ if(n>=list.length){finale();return}
+ $('story').hidden=true;$('play').hidden=false;
+ sound.stop();
+ const turn=++session;level=n;job=list[level];game=null;hold=null;loading=true;
  sound.preload(firstSound(job));dialog.close();$('win').hidden=true;$('combo').hidden=true;footer.hidden=false;$('tools').innerHTML='';
  $('play').classList.toggle('fullboard',job.fn!=='shine');footer.classList.toggle('simple',job.bg!=='car');$('title').textContent=job.name;document.title='Pocket Pop • '+job.name;
- $('number').textContent=extra?'Bonus':asTrial?'Free play':'Level '+(level+1);
+ $('number').textContent=(level+1)+' / '+list.length;
+ sound.accompany();
  $('play').classList.toggle('washing',job.bg==='car');resize();
  phase=hits=progress=bonus=earned=peak=chain=time=finish=pending=0;stamp=-1;mult=1;glints=[];floats=[];gate=last=lastWhoosh=-99;prev=0;
  update();hint('');$('loading').hidden=true;
@@ -457,13 +534,16 @@ async function start(n,asTrial=false,extra=false){
  try{
   await Promise.all([...icons,job.bg,...(job.bg==='car'?['mud',...(w>s*401?['beach']:[])]:[])].map(preload));
   if(session!==turn)return;
-  loading=false;game=window[job.fn](job.idx,roundNo,api);background();draw(0);
+  loading=false;game=window[job.fn](job.idx,0,api);background();draw(0);
   if(!saved.light)$('title').animate([{transform:'scale(.86)',opacity:.78},{transform:'scale(1.07)'},{transform:'scale(1)',opacity:1}],{duration:355});
-  let next=list[(at+1)%26].bg;
+  let next=list[level+1]?.bg||'partyend';
   // Keep the two newest full-size scenes. Mobile Safari can discard the rest.
   for(const key of cache.keys())if(!icons.includes(key)&&key!==job.bg&&key!==next&&!(job.bg==='car'&&key==='mud'))cache.delete(key);
   if(!navigator.connection?.saveData)preload(next).catch(()=>{});
- }catch(e){if(session===turn){loading=true;show('Try again','<p>This activity could not load. Check your connection and try again.</p>'+button('Retry','retry','prime'))}console.error(e)}
+  // These three photographs are optional. The camera also works offline
+  // with the illustrated views while a slow image request is pending.
+  if(job.fn==='workshop'&&job.idx===1)for(const name of photographs)preload(name).catch(()=>{});
+ }catch(e){if(session===turn){loading=true;show('Try again','<p>This activity could not load. Check your connection and try again.</p>'+button('Retry','retry','prime'),false)}console.error(e)}
  finally{clearTimeout(delay);if(turn===session)$('loading').hidden=true}
 }
 function sparkle(x,y,r,col){
@@ -510,12 +590,13 @@ function draw(dt){
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,c.canvas.width,c.canvas.height);
  c.setTransform(s*dpr,0,0,s*dpr,offsetX*dpr,offsetY*dpr);c.save();c.lineCap=c.lineJoin='round';
  game.draw(c,time,dt);c.restore();
- if((job.bg==='car'||isRush)&&!saved.light)bubbles();
+ if(job.bg==='car'&&!saved.light)bubbles();
  if(job.bg==='car'&&!hits&&hold===null)guide();
  drawFx()
 }
 function loop(now){
  let idle=hold===null&&time-last>2.2&&!finish&&job?.fn==='shine'&&job?.bg!=='apple';
+ if(loading||dialog.open||document.hidden){prev=0;requestAnimationFrame(loop);return}
  if(prev&&now-prev<(idle?39:14)){requestAnimationFrame(loop);return}
  let dt=prev?clamp((now-prev)*.001,0,.24):0;prev=now;
  if(!loading&&!dialog.open&&!document.hidden){
@@ -525,11 +606,7 @@ function loop(now){
   holdClock=wall;draw(step);
   if(time-last>2.2&&!$('combo').hidden)$('combo').hidden=true;
   if(finish&&time-finish>1.58){
-   if(trial)trialDone();
-   else if(!isRush&&(at+1)%4===0)start(level,false,true);
-   else if(saved.level===104)finale();
-   else if(saved.level%26===0)roundDone();
-   else start(saved.level)
+   if(saved.level===list.length)finale();else postcard();
   }
  }
  requestAnimationFrame(loop)
@@ -549,7 +626,7 @@ function usesHold(){return (job.fn==='workshop'&&(job.idx===0||job.idx===2))||(j
 const surface=$('game');
 surface.addEventListener('pointerdown',e=>{
  if(hold!==null||loading||finish||dialog.open)return;
- audioOn();holdClock=performance.now();hold=e.pointerId;
+ audioOn();sound.duck();holdClock=performance.now();hold=e.pointerId;
  try{surface.setPointerCapture(hold)}catch{}
  pos(e);game.down(px,py)
 });
@@ -564,7 +641,7 @@ function release(e){
   travel(e);
   if(usesHold()&&!loading&&!finish){let extra=clamp((performance.now()-holdClock)*.001,0,1.2);if(extra>.002)draw(extra)}
  }
- hold=null;if(!loading&&!finish)game.up(px,py)
+ hold=null;sound.unduck();if(!loading&&!finish)game.up(px,py)
 }
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(ev,release);
 surface.oncontextmenu=e=>e.preventDefault();
@@ -582,59 +659,110 @@ window.addEventListener('pageshow',fit);
 document.addEventListener('visibilitychange',()=>{release();prev=0;if(document.hidden)sound.background();else sound.unlock()});
 const button=(label,action,more='')=>'<button class="wide '+more+'" data-do="'+action+'">'+label+'</button>';
 const money=n=>'<span class="money"><img src="i0.webp" alt="Coins">'+n.toLocaleString('en-US')+'</span>';
-let pickerRound=0;
+
 function show(title,body,close=true){
+ dialog.classList.toggle('note',!close);
  release();sound.fadeTrail(.1);sound.closeShelf();
  $('panel').innerHTML='<div class="paneltop"><h2>'+title+'</h2>'+(close?'<button class="close" data-do="close" aria-label="Close">×</button>':'')+'</div>'+body;
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
 const modes=['Off','ASMR only','All sounds'];
 function pause(){
- show('Pocket Pop','<p>'+saved.done.length+' of 104 levels cleared · Best chain '+max(saved.best,peak)+'</p><p>Chain five moves to double your action coins. Keep going for up to 5×.</p>'+
+ show('Pocket Pop','<p>'+saved.level+' of '+list.length+' games done · Best chain '+max(saved.best,peak)+'</p><p>Chain five moves to double your coins. Keep going for up to 5×.</p>'+
  button('Sound <b>'+modes[saved.mode]+'</b>','sound')+
+ button(saved.mode===2?'Music <b>'+(saved.music?'On':'Off')+'</b>':'Enable all sounds and music','music')+
  button('Effects <b>'+(saved.light?'Reduced':'Full')+'</b>','effect')+
- button('Choose an activity','choose')+button('Listen to 80 sounds','samples')+
+ button('Birthday album','choose')+button('Listen to 80 sounds','samples')+
  button('Coin shop '+money(saved.bank),'shop')+
- (trial?button('Back to the campaign','campaign'):'')+
  button('Resume','close','prime'))
 }
 function shop(){
- const styles=['Sparkles','Candy hearts','Pearl bubbles','Gold stars','Confetti'],costs=[0,115,500,1550,3300];
+ const styles=['Sparkles','Candy hearts','Pearl bubbles','Gold stars','Confetti'],costs=[0,100,360,750,1300];
  show('Coin shop','<p>Spend coins on a new trail for every activity.</p>'+money(saved.bank)+(earned&&!finish?'<p>Finish this job to bank '+earned+' more.</p>':'')+styles.map((v,i)=>{
   let owned=saved.bought.includes(i),chosen=saved.style===i;
   return '<button '+(!owned&&saved.bank<costs[i]?'disabled':'')+' data-do="style'+i+'" class="wide">'+v+(chosen?'<b>In use</b>':owned?'<b>Use</b>':money(costs[i]))+'</button>'
  }).join('')+button('Done','close','prime'))
 }
 function sampleMenu(){
- show('Sound shelf','<p id="sampleStatus" role="status">Tap to hear a full sound, even when game audio is off.</p>'+families.map((name,k)=>'<h3>'+name+'</h3><div class="sounds">'+seq(bounds[k+1]-bounds[k],j=>'<button class="sample" aria-label="'+name+' '+(j+1)+'" data-do="cue'+(bounds[k]+j)+'">'+(j+1)+'</button>').join('')+'</div>').join('')+button('Settings','pause','prime'))
+ sound.solo(true);
+ show('Sound shelf','<p id="sampleStatus" role="status">Tap to hear a full sound, even when game audio is off.</p>'+families.map((name,k)=>'<h3>'+name+'</h3><div class="sounds">'+seq(bounds[k+1]-bounds[k],j=>'<button class="sample" aria-label="'+name+' '+(j+1)+'" data-do="cue'+(bounds[k]+j)+'">'+(j+1)+'</button>').join('')+'</div>').join('')+button(saved.level===list.length?'Birthday album':'Settings',saved.level===list.length?'choose':'pause','prime'))
 }
 
 function previewImg(it,i){
- if(it.fn==='shine')return '<img class="scene" alt="" src="'+it.bg+'.webp">';
+ if(it.fn==='shine')return '<img class="scene" alt="" loading="lazy" src="'+it.bg+'.webp">';
  return '<img alt="" src="thumb'+i+'.webp" loading="lazy">'
 }
+// One incident between each pair of games. The album keeps the story
+// readable if the player leaves between a reward and the next card.
+const notes=[
+ ['Beep beep!', 'The car’s clean. The road to the beach isn’t. Somebody built a toy tower right in the middle of it.'],
+ ['Beach at last!', 'Biscuit brought the plates. The sheep brought nine hungry friends. Better make breakfast.'],
+ ['Nine pancakes later…', '“I’m roasting,” said the sheep. She’s wearing a winter coat to a beach party.'],
+ ['One cool sheep', '“What time is the surprise?” she whispered. Her watch said half past never.'],
+ ['Tick, tick, tick', 'One hour to go! The party hats came in a box. Biscuit likes the bubble wrap better.'],
+ ['Pop goes the puppy', 'That last pop scared Biscuit straight into a bush. He came out wearing most of it.'],
+ ['Fluffy again!', 'Biscuit shook himself dry all over the picnic. Well, at least the vegetables are washed.'],
+ ['Lunch is served', '“Has anyone seen Finn?” A tiny voice from the ice bucket said, “In here!”'],
+ ['Welcome back, Finn!', 'Finn wants some photos of the party. Our camera’s been in the beach bag since last summer.'],
+ ['Say fleas!', 'Look at the last photo! There’s a lovely stick in that apple tree. Let’s pick a few apples.'],
+ ['So close!', 'The stick is still growing apples. Let’s leave it there. We’ve got a cake to decorate.'],
+ ['Two cakes?', 'The sheep made a second cake out of sand. She insists on cutting everyone a slice.'],
+ ['A very dry cake', 'Biscuit buried his slice. And my sneaker. I’d quite like my sneaker back.'],
+ ['What’s that rattle?', 'It’s a handful of screws from the picnic table! Sort them out before the food slides off.'],
+ ['Table saved', 'Finn brought cucumber rolls for the picnic. Well, cucumbers. We’ll have to do the rolling.'],
+ ['Something’s poking out!', 'Biscuit’s digging by the picnic blanket. Could that be the perfect stick?'],
+ ['A bit too old', 'It’s a dinosaur! We’ll leave that one for the museum. Let’s get the party lights on.'],
+ ['There it is!', 'In the glow of the lights, we spot a little branch sticking out of a log. Just the right size.'],
+ ['The perfect stick', 'We tied a bow on it and hid it in the safe. Quick, wash up before Biscuit comes looking!'],
+ ['Squeaky clean', 'The sheep has a plan to keep the guests busy while Biscuit sniffs around. Eight little dumplings.'],
+ ['A secret message', 'Time to tell everyone to shout “SURPRISE!” One small problem. Biscuit sat on the keyboard.'],
+ ['Message sent!', 'A little red panda is waving at us through the frosty window. Our last guest!'],
+ ['Everybody’s here', 'We need a signal. When the last domino falls, everybody shout!'],
+ ['“SURPRISE!”', 'Biscuit wagged so hard he nearly took off. First, ice cream for everyone. Then, his present.'],
+ ['One last thing…', 'The sheep forgot the combination. Biscuit can smell his present through the door. Let’s open that safe!']
+];
 function select(){
- show('Free play','<p>Try any job. Your campaign stays on level '+min(104,saved.level+1)+'.</p><div class="row">'+seq(4,i=>'<button data-do="round'+i+'" class="tab '+(pickerRound===i?'selected':'')+'">Set '+(i+1)+'</button>').join('')+'</div><div class="grid">'+list.map((it,i)=>'<button class="job" data-do="job'+i+'">'+previewImg(it,i)+'<span>'+it.name+(saved.done.includes(pickerRound*26+i)?' ✓':'')+'</span></button>').join('')+'</div>'+button('Campaign','campaign','prime'))
+ const end=saved.level===list.length;
+ const cards=list.map((it,i)=>{
+  const cleared=i<saved.level;
+  const text=cleared?(notes[i]?.[1]||'Biscuit got his stick. He named it Sticky.'):'';
+  return '<div class="memory'+(cleared?' collected':'')+'">'+previewImg(it,i)+'<div><b>'+(i+1)+'. '+it.name+(cleared?' ✓':i===saved.level?' · Next':'')+'</b>'+(text?'<p>'+text+'</p>':'')+'</div></div>'
+ }).join('');
+ show('Birthday album','<p>'+saved.level+' of '+list.length+' games complete · Best chain '+saved.best+'</p>'+
+  (end?button('Listen to 80 sounds','samples')+button('Start a new story','newStory'):'')+
+  '<div class="memory">'+previewImg({fn:'shine',bg:'birthday'},0)+'<div><b>Biscuit’s Birthday</b><p>Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.</p></div></div>'+cards+
+  button(end?'The End':'Back to the party','close','prime'))
 }
-function paySummary(){
- return '<img class="bigicon" src="i7.webp" alt="">'+money(earned)+'<p>Best chain this job · '+peak+'</p>'
+function postcard(){
+ let [title,line]=notes[level],next=list[saved.level];
+ show(title,'<div class="ticket">'+previewImg(next,saved.level)+'<b>'+saved.level+' / '+list.length+' done</b>'+money(earned)+'</div><p>'+line+'</p>'+button('Next · '+next.name,'next','prime'),false)
 }
-function trialDone(){show('Job done!',paySummary()+button('Play it again','retry')+button('Choose another','choose')+button('Back to campaign','campaign','prime'),false)}
-function roundDone(){
- play(84);show('Set '+(roundNo+1)+' complete!',paySummary()+'<p>You finished 26 jobs. A fresh set of layouts, colors and challenges is ready.</p>'+button('Coin shop','shop')+button('Play set '+(roundNo+2),'campaign','prime'),false)
+function cover(){
+ const end=saved.level>=list.length,continuing=!end&&saved.level>0;
+ loading=true;game=null;hold=null;
+ $('play').hidden=true;$('story').hidden=false;$('story').classList.toggle('ending',end);
+ document.title='Pocket Pop • '+(end?'Happy birthday, Biscuit!':'Biscuit’s Birthday');
+ $('brand').innerHTML=end?'Happy <span>Birthday!</span>':'Pocket <span>Pop</span>';
+ $('ribbon').textContent=end?'Biscuit turns one!':'Biscuit’s Birthday';
+ $('storyText').textContent=end?'Biscuit got his stick. He named it Sticky. Then he dropped it at your feet. Best. Birthday. Ever.':continuing?notes[saved.level-1][1]:'Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.';
+ $('medal').hidden=!end;
+ if(end)$('medal').innerHTML='The End · 26 / 26 &nbsp; '+money(saved.bank);
+ $('storyGo').textContent=end?'See the album':continuing?'Continue · '+list[saved.level].name:'Start the party';
+ $('storyGo').disabled=false;
 }
 function finale(){
- play(85);show('All 104 levels clear!','<img class="bigicon" src="i7.webp" alt="Trophy">'+money(saved.bank)+'<p>Your longest chain was '+saved.best+'. All four sets are yours to replay.</p>'+button('Choose a job','choose')+button('Start a victory lap','again','prime'),false)
+ sound.stop();sound.score(2);play(85);cover();
 }
-function campaign(){
- if(saved.level>=104){finale();return}
- if(!trial&&!isRush&&level===saved.level&&!loading&&!finish)dialog.close();
- else start(saved.level)
-}
-dialog.addEventListener('close',()=>{if(!dialog.open)sound.closeShelf()});
+$('storyGo').onclick=()=>{
+ audioOn();
+ if(saved.level===list.length){select();return}
+ play(82,200,.62);start(saved.level)
+};
+dialog.addEventListener('cancel',e=>{if(dialog.classList.contains('note'))e.preventDefault()});
+dialog.addEventListener('close',()=>{if(!dialog.open){sound.closeShelf();sound.solo(false)}});
 $('audioTip').onclick=()=>{audioOn();play(14)};
 $('pause').onclick=()=>{audioOn();if(!finish){play(82);pause()}};
-$('level').onclick=()=>{audioOn();if(!finish){pickerRound=roundNo;play(82);select()}};
+$('level').onclick=()=>{audioOn();if(!finish){play(82);select()}};
 $('cash').onclick=()=>{audioOn();if(!finish){play(80,200,.35);shop()}};
 dialog.addEventListener('click',e=>{
  let el=e.target.closest('[data-do]');if(!el)return;
@@ -642,25 +770,31 @@ dialog.addEventListener('click',e=>{
  if(v.startsWith('cue')){
   sound.sample(+v.slice(3),el);return
  }
- if(!['sound','retry','campaign'].includes(v))play(82,200,.5);
+ if(!['sound','music','retry','next'].includes(v))play(82,200,.5);
  if(v==='close'){sound.closeShelf();dialog.close()}
- if(v==='campaign')campaign();
- if(v==='again'){saved.level=0;save();start(0)}
- if(v==='retry')start(level,trial,isRush);
- if(v==='sound'){sound.stop();saved.mode=(saved.mode+2)%3;save();if(saved.mode)play(14);el.querySelector('b').textContent=modes[saved.mode]}
+ if(v==='next'&&finish)start(saved.level);
+ if(v==='retry')start(level);
+ if(v==='sound'||v==='music'){
+  if(v==='sound'){sound.stop();saved.mode=(saved.mode+2)%3;if(saved.mode)play(14)}
+  else if(saved.mode!==2){saved.mode=2;saved.music=true}
+  else saved.music=!saved.music;
+  save();sound.score();pause();
+ }
  if(v==='effect'){saved.light=!saved.light;save();el.querySelector('b').textContent=saved.light?'Reduced':'Full'}
- if(v==='pause')pause();
- if(v==='choose'){pickerRound=roundNo;select()}
+ if(v==='pause'){sound.solo(false);pause()}
+ if(v==='choose'){sound.solo(false);select()}
  if(v==='samples')sampleMenu();
  if(v==='shop')shop();
- if(v.startsWith('round')){pickerRound=+v.slice(5);select()}
- if(v.startsWith('job'))start(pickerRound*26+(+v.slice(3)),true);
+ if(v==='newStory')show('Another birthday?','<p>Start a fresh story from the car wash? Your coins, best chain and trails stay yours.</p>'+button('Keep this ending','close')+button('Begin a new story','reset','prime'));
+ if(v==='reset'){
+  saved.level=0;saved.done=[];save();dialog.close();sound.score(-1);cover()
+ }
  if(v.startsWith('style')){
-   let n=+v.slice(5),cost=[0,115,500,1550,3300][n];
+   let n=+v.slice(5),cost=[0,100,360,750,1300][n];
    if(!saved.bought.includes(n)){if(saved.bank<cost)return;saved.bank-=cost;saved.bought.push(n);play(80)}
    saved.style=n;save();update();shop()
  }
 });
 window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!dialog.open&&!loading&&!finish){e.preventDefault();pause()}});
-resize();start(min(103,saved.level));if(saved.level>=104)finale();requestAnimationFrame(loop)
+cover();requestAnimationFrame(loop)
 })();

@@ -166,6 +166,12 @@ window.workshop = function(index,round,api){
       }
     }
     function landscape(j){
+      const photo=api.photo?.(j)
+      if(photo?.naturalWidth&&photo.complete){
+        const size=photo.naturalWidth
+        c.drawImage(photo,0,(photo.naturalHeight-size)/2,size,size,-60,-60,120,120)
+        return
+      }
       const sky=[['#9184f8','#ffb892','#ffedb3'],['#ff9369','#ffcc79','#fff4ce'],['#81ddea','#c4ebee','#fbf3c6'],['#413d8d','#5e7bc8','#efa4ca']][(j+R)%4]
       const land=[['#8257ac','#54366f'],['#ee745a','#94514c'],['#379fa3','#236c76'],['#2d3e85','#223163']][(j+R)%4]
       box(-60,-60,120,120,1,line(0,-60,0,60,...sky))
@@ -497,6 +503,20 @@ window.workshop = function(index,round,api){
           disc(x,y,23,brass,3);dot(x,y,16,null,brass[4],2);star(x,y,10)
         }
       }
+      // The only thing in this safe that matters to Biscuit.
+      if(u>0)wrap(cx,cy,-.29+.06*sin(t*5),u,()=>{
+        for(let i=0;i<3;i++){
+          let col=[brass[5],'#ab592d','#efa85c'][i],w=[29,23,9][i],y=[0,-1,-6][i];
+          c.lineJoin=c.lineCap='round';
+          stroke([-89,y+9,-26,y-5,22,y+4,90,y-7],col,w);
+          stroke([-31,y, -48,y-34,-65,y-44],col,w*.67);
+          stroke([34,y+3,63,y+31],col,w*.56)
+        }
+        oval(90,-8,8,12,brass[1],brass[5],3);
+        for(let i of [-1,1])oval(i*19,-9,18,14,'#ff3f69','#a81d45',3);
+        box(-9,-16,18,36,7,'#ff8085','#b4264e',3);
+        for(let i of [-1,1])star(i*69,i*46,11+3*cos(t*9))
+      })
       wrap(cx,cy,0,1-u,()=>{
         disc(0,0,146,ice,6);dot(0,0,136,ink,ice[4],2)
         disc(0,0,120,dark,6)

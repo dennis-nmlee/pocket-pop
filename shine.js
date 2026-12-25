@@ -30,12 +30,12 @@ window.shine=function(index,round,api){
  const plans=[
  [['Swipe to scrub','soap'],['Swipe to rinse','rinse'],['Rub each sparkle','buff']],
  [['Swipe to shear the wool','wool'],['Gather the loose tufts','tufts'],['Brush out the curls','curls']],
- [['Pick the leaves off the pup','leaves'],['Lather up the pup','soap'],['Rinse off the bubbles','rinse']],
- [['Brush away the mud','mud'],['Scrub the sneaker','soap'],['Rinse the shoe','rinse']],
- [['Wipe away the sauce','mud'],['Scrub the plate','soap'],['Rinse the plate','rinse']],
- [['Brush the sand away','sand'],['Tap each stone twice','rocks'],['Rub each sparkle on the bones','buff']],
+ [['Pick the leaves off the pup','leaves'],['Lather up the pup','soap'],['Pop the floating bubbles','bubbles']],
+ [['Brush away the mud','mud'],['Trace the gold stripe along the sole','sole'],['Lace up by following the star','lace']],
+ [['Wipe away the sauce','mud'],['Spin the plate with your finger','spin'],['Tap all six lemons on the rim','lemons']],
+ [['Brush the sand away','sand'],['Tap each stone twice','rocks'],['Drag the pieces to matching numbers','bones']],
  [['Pick the ripe apples','apples'],['Gather the golden apples','gold'],['Catch the falling fruit','fall']],
- [['Swipe to scrape the frost','ice'],['Wipe the foggy glass','mist'],['Rub each sparkle','buff']]
+ [['Swipe to scrape the frost','ice'],['Follow the star to draw a heart','heart'],['Tap each paw for a high five','paws']]
  ][index];
  function puff(c,x,y,r,wool=false){
   orb(c,x,y,r,...(wool?['#fff','#fffbed','#fff2d9','#ddbf92']:['#ffffff','#f8feff','#c8f7ff','#7bcaed']));
@@ -61,10 +61,175 @@ window.shine=function(index,round,api){
    }
   }
  }
+ // New tools follow landmarks in the paintings, in logical playfield coordinates.
+ const patterns={
+  sole:[[29,281],[62,291],[107,296],[155,297],[207,292],[246,288],[288,283],[329,278],[368,275]],
+  lace:[[127,203],[156,216],[154,186],[182,197],[173,162],[209,180],[193,134],[235,161],[199,128],[246,130]],
+  heart:seq(28,i=>{const a=TAU*i/28;return [200+124*sin(a)**3,169-7.25*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))]}),
+  paws:[[102,258],[186,257],[231,275],[305,275]],
+  lemons:[[137,79],[263,79],[330,183],[261,328],[139,328],[68,183]],
+  bones:[[99,146],[193,194],[247,245],[315,190]]
+ };
+ let spin=0,angle=null,turns=0;
+ const special=()=>!!patterns[kind]||kind==='bubbles'||kind==='spin';
+ const trace=()=>['heart','lace','sole'].includes(kind);
+ function startSpecial(){
+  drag=null;angle=null;spin=turns=0;
+  if(patterns[kind])points=patterns[kind].map(([x,y],id)=>({x,y,id}));
+  if(kind==='bubbles'){points=seq(15,id=>({id}));bubblePos()}
+  if(kind==='spin')points=seq(24,id=>({id}));
+ }
+ function bubblePos(){
+  for(let a of points){
+   const i=a.id,u=t-stepAt;
+   a.x=57+71*(i%5)+10*sin(u*1.65+i*3.1);
+   a.y=248-73*floor(i/5)+18*cos(i*3.5+u*1.4)-10*sin(u*.72)
+  }
+ }
+ function award(a,sound,texture){
+  if(!a||a.done||complete)return;
+  a.done=true;hits++;last=t;
+  api.stroke?.(texture,a.x);
+  add(a.x,a.y,kind==='bubbles'?'water':'spark',kind==='heart'||kind==='spin'?2:7);
+  api.hit(a.x,a.y,(tool+hits/points.length)/3,sound);
+  if(hits===points.length){
+   if(tool===2){complete=true;layer.clearRect(0,0,400,420);foam.clearRect(0,0,400,420);points=[]}
+   else {tool++;start()}
+  }
+ }
+ function touchSpecial(x,y,first){
+  if(trace()){
+   const a=points[hits];
+   if(!a||hypot(x-a.x,y-a.y)>(kind==='heart'?36:29))return;
+   if(kind==='heart')wipe(layer,a.x,a.y,32);
+   award(a,kind==='lace'?41+hits%8:kind==='heart'?35:32,kind==='lace'?12:kind==='heart'?10:11);
+   return
+  }
+  if(kind==='bubbles'||kind==='lemons'||kind==='paws'){
+   if(kind==='paws'&&!first)return;
+   let a=points.filter(a=>!a.done).sort((a,b)=>hypot(a.x-x,a.y-y)-hypot(b.x-x,b.y-y))[0];
+   if(!a||hypot(x-a.x,y-a.y)>(kind==='paws'?39:35))return;
+   if(kind==='bubbles'){wipe(foam,a.x,a.y,84);award(a,19+hits%4,7)}
+   else if(kind==='lemons')award(a,27,10);
+   else award(a,42+hits,13);
+   return
+  }
+  if(kind==='spin'){
+   let r=hypot(x-198,y-201);
+   if(r<54||r>209){angle=null;return}
+   const z=Math.atan2(y-201,x-198);
+   if(!first&&angle!==null){
+    const delta=Math.atan2(sin(z-angle),cos(z-angle));
+    spin+=delta;api.stroke?.(10,x);
+    // Either direction counts. Short strokes add up too.
+    turns+=Math.abs(delta);
+    if(turns>=TAU/12-.0001){turns-=TAU/12;award({x,y},35+hits%5,10)}
+   }
+   angle=z;return
+  }
+  if(kind==='bones'){
+   if(first){
+    let a=points.find(a=>!a.done&&hypot(56+a.id*96-x,364-y)<=44);
+    if(a){drag=a;api.sfx(44,x)}
+   }else if(drag)api.stroke?.(16,x)
+  }
+ }
+ function ring(c,x,y,r,color,w=3){
+  c.beginPath();c.arc(x,y,r,0,TAU);c.lineWidth=w;c.strokeStyle=color;c.stroke()
+ }
+ function pathLine(c,pts,color,w,dash=[]){
+  if(pts.length<2)return;
+  c.beginPath();c.setLineDash(dash);for(let a of pts)c.lineTo(a.x,a.y);
+  c.strokeStyle=color;c.lineWidth=w;c.stroke();c.setLineDash([])
+ }
+ function drawTrace(c){
+  const focus=points[hits],z=sin(t*5);
+  if(kind==='heart')c.drawImage(layer.canvas,0,0,400,420);
+  let guide=points.slice(max(0,hits-1));
+  pathLine(c,guide,'#16477899',5);pathLine(c,guide,'#fffce3',3,[3,8]);
+  let line=points.slice(0,hits);
+  pathLine(c,line,'#19396588',kind==='lace'?10:8);
+  pathLine(c,line,kind==='heart'?'#fa6690':kind==='lace'?'#2b9de9':'#ffe146',kind==='lace'?8:6);
+  pathLine(c,line,kind==='lace'?'#b5fbff':'#fff5af',2);
+  if(kind!=='heart')for(let a of points){
+   if(a.done)dot(c,a.x,a.y,5,'#fffed4');
+   else{dot(c,a.x,a.y,7,'#215a80');ring(c,a.x,a.y,6,'white',2)}
+  }
+  if(focus){
+   let {x,y}=focus;
+   dot(c,x,y,22,'#0c699e66');ring(c,x,y,21+z,'#fff7c9',2);
+   orb(c,x,y,15,'#fffbc5','#ffcc18','#ed7617');sparkle(c,x,y,8)
+  }
+ }
+ function paintPlate(c){
+  c.save();
+  c.translate(198,201);c.rotate(spin);c.beginPath();c.arc(0,0,174,0,TAU);c.clip();
+  c.drawImage(api.image('plate'),-198,-291,400,600);c.restore();
+  let a=down&&angle!==null?angle:t*1.9;
+  const arc=(start,end,color,w)=>{
+   c.beginPath();c.arc(198,201,155,start,end);c.strokeStyle=color;c.lineWidth=w;c.stroke()
+  };
+  arc(0,TAU,'#00496e79',11);
+  arc(-PI/2,-PI/2+TAU*hits/points.length,'#42eeac',8);
+  c.drawImage(api.image('i5'),198+145*cos(a)-31,201+145*sin(a)-31,62,62);
+  for(let i=0;i<2;i++){
+   c.save();c.translate(198,201);c.rotate(a+.73+i*PI);
+   c.beginPath();c.moveTo(130,-14);c.lineTo(145,7);c.lineTo(160,-14);
+   c.strokeStyle='#096886';c.lineWidth=12;c.stroke();
+   c.strokeStyle='#fff';c.lineWidth=6;c.stroke();c.restore()
+  }
+ }
+ const tags=['#ee5041','#1096b9','#8f53c6','#229c68'];
+ function fossilPiece(c,a,x,y){
+  const r=31,col=tags[a.id];
+  c.save();c.shadowColor='#50290480';c.shadowBlur=8;c.shadowOffsetY=5;
+  dot(c,x,y,r+3,col);c.restore();
+  c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.clip();
+  c.drawImage(api.image('fossil'),x-a.x,y-a.y-90,400,600);
+  c.restore();ring(c,x,y,r,'#fff',2);
+  stamp(c,x,y,r,col,a.id)
+ }
+ function stamp(c,x,y,r,col,id){
+  dot(c,x,y+r-3,11,col);ring(c,x,y+r-3,11,'#fff',1.7);
+  c.fillStyle='#fff';c.font='700 14px Pop,sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(id+1,x,y+r-2)
+ }
+ function drawSpecial(c){
+  c.save();c.lineJoin=c.lineCap='round';
+  if(trace())drawTrace(c);
+  if(kind==='spin')paintPlate(c);
+  if(kind==='bubbles'){
+   c.save();c.globalAlpha=.35*(1-hits/points.length);c.drawImage(foam.canvas,0,0,400,420);c.restore();bubblePos();
+   for(let a of points)if(!a.done){
+    let r=23+sin(t*2+a.id)*2;
+    orb(c,a.x,a.y,r,'#acfaff44','#5ddbf28a','#81d3ffee','#f9f8fd');
+    ring(c,a.x,a.y,r,'#fff',2);dot(c,a.x-r*.44,a.y-r*.44,r*.19,'white');dot(c,a.x+r*.39,a.y+r*.49,r*.1,'#fff5a4')
+   }
+  }
+  if(kind==='lemons'||kind==='paws'){
+   for(let a of points){
+    if(a.done){sparkle(c,a.x,a.y,8);continue}
+    let r=24+3*sin(t*3+a.id);
+    let {x,y}=a;dot(c,x,y,r,'#fff5a531');ring(c,x,y,r,'#0864918a',6);ring(c,x,y,r,'#fffcd2',3);
+    if(kind==='lemons')sparkle(c,x+16,y-16,10)
+   }
+  }
+  if(kind==='bones'){
+   for(let a of points)if(!a.done){
+    const col=tags[a.id];
+    orb(c,a.x,a.y,31,'#633a22','#864f23','#4c2b12');ring(c,a.x,a.y,32,col,4);
+    if(a===drag)ring(c,a.x,a.y,37+2*sin(t*5),'#fff',3);
+    stamp(c,a.x,a.y,31,col,a.id);
+    if(a!==drag)fossilPiece(c,a,56+96*a.id,364)
+   }
+   if(drag)fossilPiece(c,drag,oldX,oldY)
+  }
+  c.restore()
+ }
  function start(){
   kind=plans[tool][1];api.hint(plans[tool][0]);api.stage(tool);stepAt=t;
   brush=(kind==='wool'?21:kind==='ice'?29:27)-round*1.35;
-  layer.clearRect(0,0,400,420);if(kind!=='rinse')foam.clearRect(0,0,400,420);
+  layer.clearRect(0,0,400,420);if(kind!=='rinse'&&kind!=='bubbles')foam.clearRect(0,0,400,420);
   makePoints(11);
   if(kind==='soap'){
    if(car){
@@ -88,7 +253,7 @@ window.shine=function(index,round,api){
     for(let j=0;j<6;j++)dot(layer,q.x+rand()*32-16,q.y+rand()*32-16,rand()*(plate?4:1.9),j%3?'#9048214a':'#fff3bc85');
    }
   }
-  if(kind==='ice'||kind==='mist'){
+  if(kind==='ice'||kind==='heart'){
    layer.fillStyle=kind==='ice'?'#bfecf8de':'#eefcff95';layer.fillRect(22,60,356,259);
    for(const q of points){
     if(kind==='ice'){
@@ -105,6 +270,7 @@ window.shine=function(index,round,api){
   if(kind==='leaves')spaced(10+round,35);
   if(fruit)spaced(13+round*2,39);
   if(kind==='fall')points.forEach((a,i)=>{a.y=50-i*29;a.x=42+rand()*316});
+  if(special())startSpecial();
   left=points.length;
   const wipe=['soap','rinse','ice','mist','sand','mud','wool'].includes(kind);
   goal=wipe?Math.ceil(left*(kind==='mud'?.84:.91)):left;hits=0;score=0;last=t;if(dog)keepFaceClear();
@@ -121,6 +287,7 @@ window.shine=function(index,round,api){
  }
  function touch(x,y,first){
   if(complete||t-stepAt<.12&&tool>0)return;
+  if(special())return touchSpecial(x,y,first);
   let simple=['tufts','curls','rocks','leaves','buff','apples','gold','fall'].includes(kind);
   if(kind==='rocks'&&!first)return;
   // Rubbing an already clean patch still moves the tool across the surface.
@@ -174,7 +341,8 @@ window.shine=function(index,round,api){
    if((kind==='soap'&&car)||['wool','ice','mist','sand','mud'].includes(kind))c.drawImage(layer.canvas,0,0,400,420);
    if(kind==='soap'||kind==='rinse')c.drawImage(foam.canvas,0,0,400,420)
   }
-  for(let a of points){
+  if(!complete&&special())drawSpecial(c);
+  else for(let a of points){
    if(a.done)continue;
    let {x,y,id}=a;
    if(kind==='fall'){
@@ -232,11 +400,14 @@ window.shine=function(index,round,api){
    c.save();c.translate(oldX,oldY);c.rotate(.22*sin(t*12));
    c.drawImage(api.image('i'+(3+tool)),-36,-46,72,72);c.restore()
   }
-  if(!complete&&(hits||tool)&&t-last>2.7){
+  if(!complete&&!special()&&(hits||tool)&&t-last>2.7){
    let a=points.find(z=>!z.done&&z.y>=36&&z.y<=380);
    if(a){c.beginPath();c.arc(a.x,a.y,17+5*sin(t*4),0,TAU);c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke()}
   }
  }
  start();
- return {draw,down(x,y){down=true;oldX=x;oldY=y;touch(x,y,true)},move:sample,up(x,y){if(Number.isFinite(x)&&Number.isFinite(y))sample(x,y);down=false}}
+ return {draw,down(x,y){down=true;oldX=x;oldY=y;touch(x,y,true)},move:sample,up(x,y){if(Number.isFinite(x)&&Number.isFinite(y))sample(x,y);
+   if(drag&&kind==='bones'&&hypot(x-drag.x,y-drag.y)<50)award(drag,69+drag.id,21);
+   down=false;drag=null;angle=null
+  }}
 };

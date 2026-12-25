@@ -8,22 +8,36 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pocket Pop">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Scrub a muddy car, take apart a watch and start a chain of falling dominoes. 26 one-finger games with 80 ASMR sounds.">
+<meta name="description" content="Throw Biscuit his first birthday party at the beach. 26 different one-finger games, 80 ASMR sounds and a very special stick.">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="app.webmanifest">
-<title>Pocket Pop • Car Wash</title>
+<title>Pocket Pop • Biscuit’s Birthday</title>
 <link rel="icon" href="i3.webp">
 <link rel="preload" href="pop.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="birthday.webp" as="image" fetchpriority="high">
 <link rel="preload" href="car.webp" as="image">
 <link rel="preload" href="mud.webp" as="image">
-<link rel="stylesheet" href="pop.css?v=3">
+<link rel="stylesheet" href="pop.css?v=4">
 </head>
 <body>
-<main id="play" class="washing">
+<section id="story" aria-labelledby="brand">
+ <div id="postcard">
+  <div class="wordmark">
+   <h1 id="brand">Pocket <span>Pop</span></h1>
+   <div id="ribbon">Biscuit’s Birthday</div>
+  </div>
+  <div class="invitation">
+   <div id="medal" hidden></div>
+   <p id="storyText">Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.</p>
+   <button id="storyGo" disabled>Start the party</button>
+  </div>
+ </div>
+</section>
+<main id="play" class="washing" hidden>
   <div id="world"></div><canvas id="wings" aria-hidden="true" hidden></canvas><canvas id="back" aria-hidden="true"></canvas>
   <canvas id="game" aria-label="Play with one finger or the mouse"></canvas>
   <header>
-   <button id="level" class="capsule" aria-label="Choose an activity"><img src="i1.webp" alt=""><b id="number">Level 1</b></button>
+   <button id="level" class="capsule" aria-label="Birthday album"><img src="i1.webp" alt=""><b id="number">Level 1</b></button>
    <button id="cash" class="capsule" aria-label="Visit the coin shop"><img src="i0.webp" alt=""><b id="coins">0</b></button>
    <button id="pause" aria-label="Pause and settings"><img src="i2.webp" alt=""></button>
   </header>
@@ -42,7 +56,7 @@
 </main>
 <dialog id="sheet"><div id="panel"></div></dialog>
 <script src="cues.js"></script>
-<script src="shine.js?v=3"></script><script src="smash.js?v=3"></script><script src="kitchen.js?v=3"></script><script src="workshop.js?v=3"></script>
-<script src="rush.js"></script><script src="game.js?v=3"></script>
+<script src="shine.js?v=4"></script><script src="smash.js?v=4"></script><script src="kitchen.js?v=4"></script><script src="workshop.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

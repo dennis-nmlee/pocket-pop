@@ -63,7 +63,7 @@ window.smash=function(index,level,api){
   c.restore();
  },down:(x,y)=>pointer(0,x,y),move:(x,y)=>pointer(1,x,y),up:(x,y)=>pointer(2,x,y)};
  function tower(){
-  const stages=2,rows=7+min(2,level),w=35,h=rows===9?27:31,s=.34;
+  const stages=1,rows=7+min(2,level),w=35,h=rows===9?27:31,s=.34;
   const schemes=[['#fff3ca','#f9b95d','#d87854','#f96a51'],['#b8f9ff','#7db9ff','#5368b9','#349698'],['#ffe8ef','#ff9bb8','#c15c8c','#f55a75'],['#dbffde','#6ed9b6','#31948d','#238580']];
   let stage=0,cols,colors,lock=0,next=0,spawn=-1,smoke=[],heap=[],shake=0,chain=null;
   total=stages*8*rows;say('Tap or drag to knock it down');
@@ -284,7 +284,7 @@ window.smash=function(index,level,api){
  }
  function bubbles(){
   const palettes=[['#ff7891','#ffa257','#ffd858','#79df92','#57dbea','#829cfe','#d089f0'],['#596ee7','#6fb0ff','#45dee0','#6fe1b5','#ffde6c','#ff9873','#f477a1'],['#ff8c64','#ff7da5','#c896fc','#8881fa','#65bef2','#9ef1ce','#ffde76'],['#3fcab7','#6abbe8','#a590fa','#ec82de','#fc8a8a','#febc67','#ffe885']];
-  const cols=6,rows=7,turns=3,dx=52,dy=49;
+  const cols=6,rows=7,turns=1,dx=52,dy=49;
   let tiles=[],stage=0,flip=0,reveal=-1;
   total=cols*rows*turns;
   say('Swipe across the bubbles to pop');
@@ -349,7 +349,7 @@ window.smash=function(index,level,api){
   const schemes=[['#fc87a8','#ffbf57','#fcf296','#78ebbc','#55bfe1','#a192eb'],['#a68cff','#ed9edb','#ffe7ee','#90d5fa','#6185e8','#a086fe'],['#16c3c7','#b4ed64','#ffe662','#ffad55','#ff7771','#ffb0c9'],['#ffd8b6','#c99269','#ffefd1','#f58397','#ffcf9e','#864339']];
   const size=22,top=52,count=10;
   let cut=0,blade=0,direction=1,waiting=0,stage=0,entered=-1,previous=[],colors=schemes[level];
-  total=count*4;
+  total=count;
   say('Swipe sideways to slice the sand');
   function attempt(a,x,y){
    if(waiting||completed||a===2||time-entered<.33)return;
@@ -438,7 +438,7 @@ window.smash=function(index,level,api){
  }
  function logs(){
   const woods=[['#ffd58d','#eaa45f','#985031','#663e2f'],['#ffe9c4','#f9c486','#ad6949','#5a3244'],['#f9b680','#ec864e','#913e2c','#6b312e'],['#ffffd0','#f5be6d','#a6754b','#684534']];
-  const num=10+level;
+  const num=1;
   let log=0,damage=0,split=0,enter=-1,lastHit=-1,trace=0,axis=[0,.7,-.77,Math.PI/2][level],color=woods[level];
   total=num*2;
   say('Swipe through the log twice');
@@ -546,7 +546,7 @@ window.smash=function(index,level,api){
    }
    return points;
   }
-  const levels=[create(0),create(1),create(2)];
+  const levels=[create(1)];
   total=levels.reduce((a,b)=>a+2*b.length,0);
   function setup(){
    tiles=levels[stage];
