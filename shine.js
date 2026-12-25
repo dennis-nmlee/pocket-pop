@@ -25,6 +25,8 @@ window.shine=function(index,round,api){
  (x,y)=>x>29&&x<372&&y>68&&y<312
  ];
  function local(x,y){return regions[index](x,y)}
+ const textures={soap:4,rinse:1,buff:10,wool:9,curls:8,mud:plate?0:11,sand:16,ice:19,mist:10};
+ const pickup={tufts:9,leaves:8,rocks:15,apples:13,gold:13,fall:13};
  const plans=[
  [['Swipe to scrub','soap'],['Swipe to rinse','rinse'],['Rub each sparkle','buff']],
  [['Swipe to shear the wool','wool'],['Gather the loose tufts','tufts'],['Brush out the curls','curls']],
@@ -121,10 +123,13 @@ window.shine=function(index,round,api){
   if(complete||t-stepAt<.12&&tool>0)return;
   let simple=['tufts','curls','rocks','leaves','buff','apples','gold','fall'].includes(kind);
   if(kind==='rocks'&&!first)return;
+  // Rubbing an already clean patch still moves the tool across the surface.
+  if(textures[kind]!=null&&local(x,y))api.stroke?.(textures[kind],x);
   let localHits=0, radius=simple?29:brush;
   for(const a of points){
    if(a.done||hypot(x-a.x,y-a.y)>radius)continue;
    if(kind==='fall'&&(a.y<38||a.y>377))continue;
+   if(pickup[kind]!=null)api.stroke?.(pickup[kind],a.x);
    if(kind==='rocks'&&a.n++<1){
     add(a.x,a.y,'chips',5);api.sfx(55,x);a.bump=t;break
    }

@@ -48,11 +48,11 @@ function pancakes(){
  function finish(a){a.at=t;a.state++;hit(a.x,a.y,[0,17,57,9][a.state]);help()}
  function point(x,y,first){
    let a=near(spots,x,y,56);if(a===active&&!first)return;active=a;if(!a)return;
-   if(!a.state){a.fill=min(1,a.fill+.17);if(a.fill>=1)finish(a);else api.sfx(21,x)}
+   if(!a.state){api.stroke?.(2,x);a.fill=min(1,a.fill+.17);if(a.fill>=1)finish(a);else api.sfx(21,x)}
    else if((a.state===1&&t-a.at>.92)||(a.state===2&&t-a.at>.48))finish(a)
  }
  function draw(dt){
-  if(active&&held&&active.state===0){active.fill=min(1,active.fill+dt*1.02);if(active.fill>=1)finish(active)}
+  if(active&&held&&active.state===0){api.stroke?.(2,active.x);active.fill=min(1,active.fill+dt*1.02);if(active.fill>=1)finish(active)}
   box(13,28,374,366,40,'#18213439');box(13,19,374,368,40,'#173040');
   box(13,13,374,368,40,grad(13,368,'#93a8b2','#63788a','#344554'),'#c6e3eb',2);
   box(22,22,356,350,34,grad(22,350,'#152538','#394455','#253247'),'#192333',4);
@@ -114,11 +114,13 @@ function vegetables(){
    if(first&&row.served<0){tray=row;swipe=x}return
   }
   let a=row.bits.find(b=>b.at<0&&!b.queued&&abs(b.x-x)<24);if(!a)return;
+  api.stroke?.(18,a.x);
   if(first){slice(row,a);next=t+.105}
   else {a.queued=true;cuts.push([row,a])}
  }
  function move(x,y,ox,oy){
    if(tray){
+    if(x!==ox)api.stroke?.(15,x);
     if(abs(x-swipe)>65){tray.served=t;hit(200,tray.y,29+tray.i);tray=null}
    }else if(n<32){
     across(aim,x,y,ox,oy);
@@ -202,6 +204,7 @@ function cake(){
   let a,range=phase===4?33:34;
   for(const b of ring)if(b.at<0&&!b.wait&&hypot(x-b.x,y-b.y)<range){a=b;range=hypot(x-b.x,y-b.y)}
   if(!a)return;
+  api.stroke?.(phase===4?13:5,a.x);
   a.wait=true;queue.push(a);
   if(t-last>.038)pipe();
  }
@@ -260,6 +263,7 @@ function sushi(){
  total=34;
  hint('Rub the seaweed to spread rice');
  function spread(x,y){
+  if(x>=41&&x<=360&&y>=42&&y<=292)api.stroke?.(6,x);
   for(const a of rice)if(a.at===-1&&hypot(x-a.x,y-a.y)<36){
    a.at=t;if(++count%3===0)hit(a.x,a.y,28+(count%10));
    if(count===rice.length){hint('Drag each filling onto the rice');phase=1;break}
@@ -271,13 +275,15 @@ function sushi(){
   else if(phase===2)startY=y;
   else if(phase===3){
    let a=cut.find(b=>b.at<0&&abs(x-b.x)<23&&abs(y-192)<64);
-   if(!a)return;a.at=t;hit(a.x,192,54+a.i);
+   if(!a)return;api.stroke?.(18,a.x);a.at=t;hit(a.x,192,54+a.i);
    
   }
  }
  function move(x,y,ox,oy){
    if(phase===0)across(spread,x,y,ox,oy);
+   if(phase===1&&pick)api.stroke?.(5,x);
    if(phase===2&&startY!=null){
+    if(y<startY)api.stroke?.(6,x);
     roll=min(1,roll+max(0,startY-y)/224);startY=y;
     while(largest<floor(roll*6)){largest++;hit(200,295-roll*224,32+largest)}
     if(roll>=1){phase=3;hint('Tap each section to slice the roll')}
@@ -363,9 +369,10 @@ function dumplings(){
    let a=near(spots,x,y,56);
    if(!a)return;
    if(n<8){
-    if(a.at<0){a.at=t;hit(a.x,a.y,14+a.i);if(n===8)hint('Swipe across the dots to seal')}
+    if(a.at<0){api.stroke?.(5,x);a.at=t;hit(a.x,a.y,14+a.i);if(n===8)hint('Swipe across the dots to seal')}
    }else{
     if(abs(y-a.y)>41||a.steamed>=0)return;
+    api.stroke?.(6,x);
     for(let i=0;i<3;i++){
      if(!a.seal[i]&&abs(x-a.x-(i-1)*29)<19){
       a.seal[i]=true;
@@ -456,6 +463,7 @@ function icecream(){
   let a=cones.find(a=>abs(a.x-x)<58);
   if(!a||y<106||y>325)return;
   for(let i=0;i<3;i++)if(!a.stripe[i]&&abs(y-(166+43*i))<31){
+    api.stroke?.(13,x);
     a.stripe[i]=true;hit(a.x,166+43*i,42+i+round);return
   }
  }
@@ -463,7 +471,7 @@ function icecream(){
   if(top){add(x,y);return}
   if(y<=137){
    pick=tubs.find(a=>abs(a.x-x)<50);
-   if(pick){pick.at=t;api.sfx(28+pick.i,x)}
+   if(pick){pick.at=t;api.stroke?.(3,x);api.sfx(28+pick.i,x)}
   }
  }
  function up(x,y){
@@ -543,7 +551,7 @@ function icecream(){
     scoop(pick.k,0,-2,40,1);
   });
  }
- return {draw,down,move:(x,y,ox,oy)=>{if(top)across(add,x,y,ox,oy)},up};
+ return {draw,down,move:(x,y,ox,oy)=>{if(top)across(add,x,y,ox,oy);else if(pick)api.stroke?.(3,x)},up};
 }];
 const game=games[index]();
 return {

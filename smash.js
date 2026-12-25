@@ -73,7 +73,7 @@ window.smash=function(index,level,api){
   }
   reset();
   function blast(x,y,hold=false,auto=false){
-   if(completed||next||(!auto&&time<lock)||time-spawn<.4)return;
+   if(completed||next||time-spawn<.4)return;
    let best=hold?56:42,which;
    if(cols.every(b=>b.tiles.length===rows)&&y<348-h*(rows-.5)&&x>=60&&x<=340&&y>348-h*(rows-.5)-110)y=348-h*(rows-1)-abs(x-200)*s;
    for(let col of cols)for(let k=0;k<col.tiles.length;k++){
@@ -82,6 +82,10 @@ window.smash=function(index,level,api){
     if(d<best){best=d;which={col,k,cy}}
    }
    if(!which)return;
+   if(!auto){
+    api.stroke?.(17,x);
+    if(time<lock)return;
+   }
    let {col,k,cy}=which;
    col.tiles.splice(k,1);lock=time+.083;shake=.17;
    hit(col.x,cy,54+(n+level)%6);
@@ -192,10 +196,12 @@ window.smash=function(index,level,api){
   say('Rub the ice to free the fish');
   let cooldown=0;
   function crack(x,y){
-   if(time<cooldown||completed)return;
+   if(completed)return;
    let target,d=45;
    for(let b of tiles)if(b.h<3&&dist(b.x,b.y,x,y)<d){target=b;d=dist(b.x,b.y,x,y)}
    if(!target)return;
+   api.stroke?.(19,x);
+   if(time<cooldown)return;
    let b=target;
    cooldown=time+.072;b.at=time;b.h++;
    spray(b.x,b.y,['#e4fcff','#9ce9ff','#fff','#64c1fb'],b.h===3?11:3,b.h===3?8:4,.8);
@@ -297,6 +303,7 @@ window.smash=function(index,level,api){
     if(item.at>=0)continue;
     let t=clamp(((item.x-x)*a+(item.y-y)*b)/(a*a+b*b||1));
     if(dist(x+t*a,y+t*b,item.x,item.y)>27)continue;
+    api.stroke?.(7,item.x);
     item.at=time;
     hit(item.x,item.y,14+(item.i+item.j+stage)%12);
     spray(item.x,item.y,[item.col,'#fff','#ffefb2'],4,4,.55);
@@ -349,6 +356,7 @@ window.smash=function(index,level,api){
    if(y<18||y>400)return;
    const dx=x-lastX;
    if(!dx)return;
+   api.stroke?.(16,x);
    if(!blade)direction=Math.sign(dx);
    blade+=abs(dx)/213;
    if(blade>=1){
@@ -440,6 +448,7 @@ window.smash=function(index,level,api){
    const dx=x-lastX,dy=y-lastY;
    let m=clamp(((200-lastX)*dx+(186-lastY)*dy)/(dx*dx+dy*dy||1));
    if(dist(lastX+dx*m,lastY+dy*m,200,186)>112){trace=0;return}
+   if(dx||dy)api.stroke?.(15,x);
    trace+=Math.hypot(dx,dy);
    if(trace<111)return;
    damage++;trace=0;lastHit=time;
@@ -558,6 +567,7 @@ window.smash=function(index,level,api){
    for(let [i,b] of tiles.entries())if(b.at==null){
     let t=clamp(((b.x-lastX)*dx+(b.y-lastY)*dy)/(dx*dx+dy*dy||1));
     if(dist(lastX+dx*t,lastY+dy*t,b.x,b.y)>30)continue;
+    api.stroke?.(12,b.x);
     b.at=time;filled++;
     hit(b.x,b.y,41+(i%7));
     if(filled===tiles.length)say('Tap to start the chain');

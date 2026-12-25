@@ -75,13 +75,17 @@ window.workshop = function(index,round,api){
         held=j;
       }else if(phase===1){
         let i=parts.reduce((j,g,i)=>g.q===0&&d(g.x,g.y)<g.r+10&&(j<0||d(g.x,g.y)<d(parts[j].x,parts[j].y))?i:j,-1)
-        if(i>=0){let g=parts[i];g.q=1;g.start=t;cnt++;hit(g.x,g.y,++points/total,67+i)
+        if(i>=0){let g=parts[i];api.stroke?.(21,g.x);g.q=1;g.start=t;cnt++;hit(g.x,g.y,++points/total,67+i)
           if(cnt===n){phase=2;cnt=0;hint('Drag gears to matching outlines')}}
-      }else drag=parts.findIndex(g=>g.q===1&&d(g.bx,g.by)<Math.max(g.r+12,35))
+      }else {
+        drag=parts.findIndex(g=>g.q===1&&d(g.bx,g.by)<Math.max(g.r+12,35))
+        if(drag>=0)api.stroke?.(21,px)
+      }
     }
     function move(){
       if(phase===0||phase===3)pick();
       if(drag<0)return
+      api.stroke?.(21,px)
       let g=parts[drag];if(d(g.x,g.y)<Math.max(30,g.r+6)){g.q=2;drag=-1;cnt++;hit(g.x,g.y,++points/total,74+cnt)
         if(cnt===n){phase=3;edge=t;filled.fill(0);cnt=0;hint('Hold each screw to tighten it')}
       }
@@ -89,6 +93,7 @@ window.workshop = function(index,round,api){
     function draw(){
       if(held>=0&&press&&filled[held]<1){
         let i=held,[x,y]=screws[i],q=filled[i],z=filled[i]=unit(q+dt*1.52)
+        api.stroke?.(22,x)
         if(z===1){cnt++;hit(x,y,++points/total,phase===0?75:70);held=-1
           if(cnt===4&&phase===0){phase=1;edge=t;cnt=0;hint('Tap the large gears to lift them')}}
         else if((q*4|0)!==(z*4|0))api.sfx(71+(z*4|0),x)
@@ -142,12 +147,14 @@ window.workshop = function(index,round,api){
       if(done)return
       if(phase<2){
         let arr=phase?stains:dust;
+        if(phase===0?d(cx,cy)<112:stains.some(g=>d(g.x,g.y)<32))api.stroke?.(phase===0?10:8,px)
         for(let g of arr)if(g.at<0&&d(g.x,g.y)<32){g.at=t;count++;hit(g.x,g.y,.46*count/(n+12),28+count%10)}
         if(arr.every(g=>g.at>=0)){phase++;hint(phase===1?'Wipe both sides of the camera':'Turn the lens to focus')}
       }else if(phase===2){
         const angle=atan2(py-cy,px-cx);
         if(d(cx,cy)<22){prev=null;return}
         if(prev!==null){
+          if(Math.abs(turn(angle-prev))>.001)api.stroke?.(21,px)
           rot=Math.min(target,rot+Math.abs(turn(angle-prev)));let step=rot/target*19|0;
           if(step!==ix){ix=step;hit(cx+cos(angle)*99,cy+sin(angle)*99,.46+shots*.18+rot/target*.15,67+ix%10)}
           if(rot>=target){phase++;hint('Tap the red shutter button')}
@@ -265,6 +272,7 @@ window.workshop = function(index,round,api){
       }
       let [x,y]=order[count]
       if(d(x,y)<32){
+        api.stroke?.(23,x)
         count++;hit(x,y,.75*count/order.length,41+count%13)
         if(count===order.length)hint('Hold the flashing lights to test')
       }
@@ -272,6 +280,7 @@ window.workshop = function(index,round,api){
     function draw(){
       if(!done&&press&&active===submitted){
         let [x,y]=paths[submitted][0],f=charge;charge=unit(charge+dt*1.65)
+        api.stroke?.(23,x)
         if(charge===1){submitted++;active=-1;charge=0;hit(x,y,.75+.25*submitted/paths.length,42+submitted)}
         else if((charge*4|0)!==(f*4|0))api.sfx(47+(charge*4|0),x)
       }
@@ -329,10 +338,12 @@ window.workshop = function(index,round,api){
       const g=keys[i]
       if(stage<2){
         if(g.q!==stage)return;g.at=t;g.q++
+        api.stroke?.(stage===0?23:14,g.x)
         hit(g.x,g.y,++count/(60+limit),stage===0?67+i%9:42+i%12)
         if(count===30){stage=1;hint('Swipe to snap on the keycaps')}
         if(count===60){stage=2;hint('Tap the glowing keys to test them')}
       }else if(i===lit){
+        api.stroke?.(14,g.x)
         g.at=t;taps++;lit=(lit+7+6*(taps%3))%30
         hit(g.x,g.y,++count/(60+limit),41+i%13)
       }
@@ -396,6 +407,7 @@ window.workshop = function(index,round,api){
     }
     function move(){
       if(!active)return
+      api.stroke?.(21,px)
       let g=active,b=bins[g.bin]
       if(py>=280&&Math.abs(px-b.x)<190/n+11){
         active=null;g.sx=px-dx;g.sy=py-dy;g.into=t;g.num=b.count++
@@ -455,6 +467,7 @@ window.workshop = function(index,round,api){
         if(locked&&Math.sign(diff)!==Math.sign(change)){prev=a;return}
         locked=false
         if(Math.abs(change)>.01){
+          api.stroke?.(20,px)
           const current=Math.floor(angle*8);angle+=change
           if(Math.abs(turn(goal-angle))<.16||(Math.sign(diff)===Math.sign(change)&&Math.abs(diff)<Math.abs(change))){
             angle=goal;count++;prev=null;

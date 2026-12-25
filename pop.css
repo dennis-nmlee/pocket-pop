@@ -147,3 +147,10 @@ dialog{max-height:min(90dvh,calc(100dvh - env(safe-area-inset-bottom,0px) - env(
 }
 
 #tools:empty{visibility:hidden}
+
+#audioTip{position:absolute;z-index:10;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:44px;white-space:nowrap;padding:8px 20px;background:#073a69;color:white;border:2px solid white;border-radius:28px;font-size:15px}
+#sampleStatus{min-height:2.6em}
+.sample.waiting{background:#daefff;border-color:#36a7ef}
+.sample.play{animation:listen 1s ease-in-out infinite alternate}
+@keyframes listen{from{box-shadow:0 3px 0 #eba92e}to{box-shadow:0 2px 0 #e59c00,0 0 0 4px #ffda5570}}
+@media(prefers-reduced-motion:reduce){.sample.play{animation:none}}
