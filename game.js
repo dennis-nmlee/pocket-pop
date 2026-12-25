@@ -14,8 +14,283 @@ const list=[
  ['Sneaker Scrub','a3','shoe'],['Screw Sort','d4','bay'],['Sushi Roll','c3','table'],['Fossil Dig','a5','fossil'],['Neon Circuit','d2','bay'],['Chop Shop','b4','sand'],['Dish Duty','a4','plate'],
  ['Dumpling Press','c4','table'],['Keycap Lab','d3','bay'],['Frosty Glass','a7','glass'],['Domino Run','b5','sand'],['Scoop Shop','c5','table'],['Safe Cracker','d5','bay']
 ].map(([name,mode,bg])=>({name,fn:stations[mode[0]],idx:+mode[1],bg}));
+// The story, controls and hints switch together. Keep the activity IDs independent
+// of the language so a change never resets a board, a combo or the wallet.
+const languages=[
+ {key:'yue',tag:'yue-Hant-HK',label:'粵語（繁體）'},
+ {key:'zh',tag:'zh-Hans-CN',label:'简体中文'},
+ {key:'en',tag:'en',label:'English'}
+];
+const words={
+ "Car Wash":["洗車仔", "洗小汽车"],
+ "Tower Smash":["拆大廈", "拆大楼"],
+ "Pancake Flip":["反轉班戟", "翻松饼"],
+ "Wool Trim":["剪羊毛", "剪羊毛"],
+ "Watch Repair":["整手錶", "修手表"],
+ "Bubble Pop":["篤爆氣泡紙", "戳泡泡纸"],
+ "Puppy Bath":["幫餅仔沖涼", "给饼干洗澡"],
+ "Veggie Chop":["切菜", "切蔬菜"],
+ "Ice Rescue":["破冰救魚仔", "破冰救小鱼"],
+ "Camera Shine":["抹鏡頭影相", "擦镜头拍照"],
+ "Apple Pick":["摘蘋果", "摘苹果"],
+ "Cake Swirl":["蛋糕唧花", "蛋糕裱花"],
+ "Sand Slices":["切沙蛋糕", "切沙子蛋糕"],
+ "Sneaker Scrub":["刷波鞋", "刷球鞋"],
+ "Screw Sort":["分螺絲", "螺丝分类"],
+ "Sushi Roll":["捲壽司", "卷寿司"],
+ "Fossil Dig":["掘化石", "挖化石"],
+ "Neon Circuit":["駁彩燈", "接彩灯"],
+ "Chop Shop":["劈木頭", "劈木头"],
+ "Dish Duty":["洗碟", "洗盘子"],
+ "Dumpling Press":["包餃子", "包饺子"],
+ "Keycap Lab":["砌鍵盤", "装键盘"],
+ "Frosty Glass":["幫玻璃除霜", "刮掉窗霜"],
+ "Domino Run":["推冧骨牌", "推倒骨牌"],
+ "Scoop Shop":["整雪糕筒", "舀冰淇淋"],
+ "Safe Cracker":["開夾萬", "开保险箱"],
+ "Biscuit’s Birthday":["餅仔嘅生日派對", "饼干的生日派对"],
+ "Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.":["餅仔今日一歲喇！佢話想要條樹枝，點知羊咩咩包起成個沙灘幫佢慶祝！", "饼干今天一岁啦！它只想要一根树枝，小羊却包下了整片沙滩给它过生日！"],
+ "Start the party":["開派對喇！", "派对开始！"],
+ "Continue":["繼續玩", "继续玩"],
+ "Next":["下一關", "下一关"],
+ "Happy birthday, Biscuit!":["餅仔，生日快樂！", "饼干，生日快乐！"],
+ "Biscuit turns one!":["餅仔一歲喇！", "饼干一岁啦！"],
+ "Biscuit got his stick. He named it Sticky.":["餅仔終於攞到條樹枝，仲幫佢改咗個名叫「枝仔」。", "饼干终于拿到了树枝，还给它取名叫“小树枝”。"],
+ "Biscuit got his stick. He named it Sticky. Then he dropped it at your feet. Best. Birthday. Ever.":["餅仔幫條樹枝改名叫「枝仔」，轉個頭又擺返喺你腳邊。再掟多次吖！", "饼干给树枝取名叫“小树枝”，转眼又把它放到你脚边。再扔一次嘛！"],
+ "The End":["完場喇！", "全剧终"],
+ "See the album":["睇生日相簿", "看生日相册"],
+ "Play with one finger or the mouse":["用一隻手指或者滑鼠玩", "用一根手指或鼠标玩"],
+ "Birthday album":["生日相簿", "生日相册"],
+ "Visit the coin shop":["去金幣小店", "去金币商店"],
+ "Pause and settings":["暫停同設定", "暂停和设置"],
+ "Activity progress":["呢關嘅進度", "本关进度"],
+ "Scrub, rinse and polish":["捽走啲泥、沖水、抹到令一令", "擦洗、冲水、抛光"],
+ "Getting ready…":["準備緊…", "准备中……"],
+ "Tap to enable sound":["撳一下開聲", "点一下开启声音"],
+ "Tap again to start audio":["再撳一下開聲", "再点一下开启声音"],
+ "Loading…":["載入緊…", "加载中……"],
+ "Short preview only. Tap again to load the full sound.":["暫時淨係播到一小段，再撳吓試播成段。", "暂时只能试听一小段，再点一次加载完整音效。"],
+ "Tap a sound to hear it again.":["想聽多次就再撳吓。", "想再听一次就再点一下。"],
+ "seconds":["秒", "秒"],
+ "chain":["連擊", "连击"],
+ "Try again":["再試吓", "再试一次"],
+ "This activity could not load. Check your connection and try again.":["呢關開唔到，睇吓有冇上網，再試多次啦。", "这一关加载失败了，请检查网络后重试。"],
+ "Retry":["再試一次", "重试"],
+ "Coins":["金幣", "金币"],
+ "Close":["閂埋", "关闭"],
+ "Off":["關", "关"],
+ "On":["開", "开"],
+ "ASMR only":["淨聽 ASMR", "仅 ASMR"],
+ "All sounds":["全部聲效", "全部音效"],
+ "Chain five moves to double your coins. Keep going for up to 5×.":["連續做啱 5 下，金幣就會加倍。一路連擊，最多有 5 倍！", "连续完成 5 次操作，金币翻倍。继续连击，最高可得 5 倍金币！"],
+ "Sound":["聲效", "音效"],
+ "Music":["音樂", "音乐"],
+ "Enable all sounds and music":["開晒聲效同音樂", "开启全部音效和音乐"],
+ "Effects":["畫面特效", "画面特效"],
+ "Reduced":["簡化", "精简"],
+ "Full":["全部", "全部"],
+ "Listen to 80 sounds":["試聽 80 款聲效", "试听 80 种音效"],
+ "Coin shop":["金幣小店", "金币商店"],
+ "Resume":["繼續玩", "继续玩"],
+ "Sparkles":["閃閃星光", "闪闪星光"],
+ "Candy hearts":["糖果心心", "糖果爱心"],
+ "Pearl bubbles":["珍珠泡泡", "珍珠泡泡"],
+ "Gold stars":["金色星星", "金色星星"],
+ "Confetti":["彩紙碎", "彩纸屑"],
+ "Spend coins on a new trail for every activity.":["用金幣換款新嘅指尖特效，關關都用得！", "用金币换个指尖特效，每一关都能用！"],
+ "In use":["用緊", "使用中"],
+ "Use":["用呢款", "使用"],
+ "Done":["好喇", "完成"],
+ "Sound shelf":["聲效小天地", "音效收藏馆"],
+ "Tap to hear a full sound, even when game audio is off.":["撳個號碼就聽到成段聲效，熄咗遊戲聲都試聽到。", "点数字试听完整音效。即使关闭了游戏声音也能试听。"],
+ "Water":["水聲", "水声"],
+ "Bubbles & squishes":["泡泡同擠壓聲", "泡泡与挤压声"],
+ "Brushing & rubbing":["刷洗同摩擦聲", "刷洗与摩擦声"],
+ "Tapping":["輕敲聲", "轻敲声"],
+ "Crunching":["咔嚓脆響", "咔嚓脆响"],
+ "Metal clicks":["金屬咔嗒聲", "金属咔嗒声"],
+ "Settings":["設定", "设置"],
+ "Start a new story":["由頭玩過", "重新开始故事"],
+ "Back to the party":["返去開派對", "回到派对"],
+ "Another birthday?":["再開多次派對？", "再办一次派对？"],
+ "Start a fresh story from the car wash? Your coins, best chain and trails stay yours.":["由洗車嗰關重新玩過？金幣、最高連擊紀錄同指尖特效都會留低。", "要从洗车这一关重新开始吗？金币、最高连击和指尖特效都会保留。"],
+ "Keep this ending":["留喺呢個結局", "保留这个结局"],
+ "Begin a new story":["重新開始", "重新开始"],
+ "Language":["語言", "语言"],
+ "Swipe to scrub":["用手指掃走車身啲泥", "滑动擦掉车上的泥"],
+ "Swipe to rinse":["掃過車身，沖走啲泡", "滑动冲掉泡沫"],
+ "Rub each sparkle":["每個閃光位都捽吓", "把每个闪光的地方都擦亮"],
+ "Swipe to shear the wool":["掃吓羊背，剃走啲羊毛", "滑动剪羊毛"],
+ "Gather the loose tufts":["執返地上啲羊毛", "捡起地上的羊毛团"],
+ "Brush out the curls":["梳順啲鬈毛", "把卷毛梳顺"],
+ "Pick the leaves off the pup":["拎走餅仔身上啲樹葉", "摘掉饼干身上的树叶"],
+ "Lather up the pup":["幫餅仔捽到起泡", "给饼干搓出泡泡"],
+ "Pop the floating bubbles":["篤爆飄緊嗰啲泡泡", "戳破飘起来的泡泡"],
+ "Brush away the mud":["刷走鞋面啲泥", "刷掉鞋上的泥"],
+ "Trace the gold stripe along the sole":["沿住鞋底條金線掃", "沿鞋底的金线滑动"],
+ "Lace up by following the star":["跟住粒星穿鞋帶", "跟着星星穿鞋带"],
+ "Wipe away the sauce":["抹走碟上啲醬汁", "擦掉盘子上的酱汁"],
+ "Spin the plate with your finger":["用手指轉隻碟兩圈", "用手指把盘子转两圈"],
+ "Tap all six lemons on the rim":["撳晒碟邊六個檸檬", "把盘边六个柠檬都点一遍"],
+ "Brush the sand away":["掃走啲沙", "扫掉沙子"],
+ "Tap each stone twice":["每粒石仔撳兩下", "每块石头点两下"],
+ "Drag the pieces to matching numbers":["拖啲骨去相同號碼嗰度", "把骨头拖到相同的编号上"],
+ "Pick the ripe apples":["摘低熟咗嘅蘋果", "摘下熟透的苹果"],
+ "Gather the golden apples":["收集晒啲金蘋果", "收集所有金苹果"],
+ "Catch the falling fruit":["接住跌落嚟嘅蘋果", "接住掉下来的苹果"],
+ "Swipe to scrape the frost":["掃吓塊玻璃，刮走啲霜", "滑动刮掉玻璃上的霜"],
+ "Follow the star to draw a heart":["跟住粒星畫個心", "跟着星星画颗心"],
+ "Tap each paw for a high five":["逐隻手仔撳吓，拍個掌！", "点点每只小爪子，击个掌！"],
+ "Tap or drag to knock it down":["撳吓或者拖吓，拆咗座樓", "点一下或拖动，拆掉大楼"],
+ "Rub the ice to free the fish":["捽開啲冰，救條魚仔", "搓开冰块，救出小鱼"],
+ "Swipe across the bubbles to pop":["掃過去，整爆啲泡泡", "滑过泡泡，把它们戳破"],
+ "Swipe sideways to slice the sand":["打橫掃，將啲沙切片", "横着滑，把沙子切成片"],
+ "Swipe through the log twice":["喺碌木上面劃兩下", "在原木上划两下"],
+ "Swipe over the slots to fill them":["掃過啲空位，排好骨牌", "滑过空位，摆好骨牌"],
+ "Here they go!":["冧喇！", "倒啦！"],
+ "Tap to start the chain":["撳一下，推冧骨牌", "点一下推倒骨牌"],
+ "Hold to pour. Tap bubbles to flip.":["撳住倒粉漿，起泡就撳一下翻面", "按住倒面糊，冒泡后点一下翻面"],
+ "Tap the bubbling pancakes to flip":["撳吓起泡嘅班戟，反轉佢", "点冒泡的松饼，给它翻面"],
+ "Tap each pancake to add syrup":["逐塊班戟撳吓，加糖漿", "逐个点松饼，淋上糖浆"],
+ "Tap or drag to slice the vegetables":["撳吓或者拖吓切菜", "轻点或拖动切菜"],
+ "Swipe each row to serve a salad":["逐行打橫掃，沙律上碟", "逐行横滑，把沙拉装盘"],
+ "Trace the dotted rings with icing":["沿住虛線唧糖霜", "沿着虚线圈挤糖霜"],
+ "Tap each circle to add fruit":["逐個圈撳吓，加生果", "点每个圆圈，摆上水果"],
+ "Rub the seaweed to spread rice":["喺紫菜上面掃勻啲飯", "在海苔上抹匀米饭"],
+ "Drag each filling onto the rice":["將啲餡逐樣拖去飯面", "把馅料逐个拖到米饭上"],
+ "Tap each section to slice the roll":["逐格撳，切開壽司卷", "逐段点一下，切开寿司卷"],
+ "Swipe up to roll the sushi":["向上掃，捲起壽司", "向上滑，卷起寿司"],
+ "Tap each wrapper to add filling":["逐塊餃子皮撳吓，放餡", "点每张饺子皮，放上馅料"],
+ "Swipe across the dots to seal":["沿住啲點掃，封好餃子邊", "沿着圆点滑动，捏紧饺子边"],
+ "Drag four scoops onto each cone":["每個甜筒都拖四球雪糕上去", "往每个蛋筒上拖四球冰淇淋"],
+ "Swipe over the dots for sprinkles":["掃過啲點，灑上彩糖", "滑过圆点，撒上彩糖"],
+ "Hold each screw to loosen it":["逐粒螺絲撳住，扭鬆佢", "逐个按住螺丝，拧松它"],
+ "Drag gears to matching outlines":["拖啲齒輪去啱形狀嘅空位", "把齿轮拖到对应的轮廓里"],
+ "Hold each screw to tighten it":["逐粒螺絲撳住，扭實佢", "逐个按住螺丝，拧紧它"],
+ "Tap the large gears to lift them":["撳吓啲大齒輪，拎起佢哋", "点一下大齿轮，把它们取出"],
+ "Rub the dust off the lens":["抹走鏡頭上面啲塵", "擦掉镜头上的灰尘"],
+ "Wipe both sides of the camera":["抹乾淨相機左右兩邊", "擦干净相机左右两侧"],
+ "Turn the lens to focus":["轉吓鏡頭對焦", "转动镜头对焦"],
+ "Tap the red shutter button":["撳紅色快門影相", "点红色快门拍照"],
+ "Turn the lens for the next photo":["再轉吓鏡頭，影下一張", "再转动镜头，拍下一张"],
+ "Trace the glowing wire end to end":["沿住條光線由頭掃到尾", "沿着发光的线从头滑到尾"],
+ "Hold the flashing lights to test":["撳住閃緊嘅燈試吓", "按住闪烁的灯测试"],
+ "Swipe over the empty sockets":["掃過啲空位，裝上鍵軸", "滑过空槽，装上键轴"],
+ "Swipe to snap on the keycaps":["掃過去，扣實啲鍵帽", "滑动扣上键帽"],
+ "Tap the glowing keys to test them":["試撳發光嗰粒掣", "按一下发光的键试试"],
+ "Drag screws into matching trays":["拖啲螺絲入同色嘅格仔", "把螺丝拖到同色的格子里"],
+ "Turn the dial to the gold star":["轉個圓盤，對準粒金星", "转动旋钮，对准金星"]
+};
+const storyTranslations=[
+ [
+  ["嘟嘟！", "架車洗乾淨喇，點知去沙灘條路塞咗！邊個喺路中心起咗座玩具大廈呀？"],
+  ["終於到沙灘喇！", "餅仔帶咗啲碟嚟，羊咩咩就帶咗九個餓到咕咕聲嘅朋友嚟。快啲整早餐啦！"],
+  ["食完九塊班戟…", "羊咩咩話：「熱到我就嚟熟喇！」梗係啦，邊有人着住件大褸嚟沙灘㗎？"],
+  ["涼爽晒！", "羊咩咩細細聲問：「我哋幾點畀驚喜餅仔呀？」佢隻錶停咗喺「唔知幾點半」。"],
+  ["滴答、滴答", "仲有一個鐘！打開個盒，入面有頂生日帽。餅仔就淨係掛住玩啲氣泡紙。"],
+  ["啪！嚇一跳！", "最後嗰聲「啪」嚇到餅仔匿咗入樹叢。佢一走返出嚟，成個樹叢都跟埋出嚟。"],
+  ["又鬆又軟！", "餅仔一揈身，成枱嘢食濕晒。都好，慳返洗菜嗰步。"],
+  ["開飯喇！", "「有冇人見到小飛呀？」冰桶入面傳嚟一把細細嘅聲：「我喺度呀！」"],
+  ["小飛返嚟喇！", "小飛想影幾張派對相。部相機呢？由舊年夏天擺到而家，仲喺個沙灘袋入面。"],
+  ["一、二、三，汪！", "睇吓最後嗰張相！棵蘋果樹上面有條好靚嘅樹枝喎。摘幾個蘋果睇清楚啲先。"],
+  ["差少少！", "原來條樹枝仲生緊蘋果㗎，留返畀佢啦。我哋去唧忌廉裝飾個蛋糕先！"],
+  ["兩個蛋糕？", "羊咩咩用沙整多咗個蛋糕，仲話點都要切件畀每個人試吓。"],
+  ["乾到甩渣！", "餅仔埋咗佢嗰件蛋糕，順手埋埋我隻波鞋。件蛋糕可以唔要，隻鞋我要㗎！"],
+  ["乜嘢叮噹響？", "哎呀，張野餐枱甩咗一大堆螺絲！快啲分好佢哋，成枱嘢食就嚟跣落地喇！"],
+  ["張枱穩陣晒！", "小飛話帶咗青瓜卷嚟。打開一睇，得青瓜。卷嗰吓，要我哋自己嚟。"],
+  ["有嘢凸咗出嚟！", "餅仔喺野餐墊隔籬撥沙。咦，嗰條會唔會就係佢最想要嘅樹枝呢？"],
+  ["舊咗億幾年", "原來係恐龍骨！呢份禮物留返畀博物館啦。天黑喇，開着啲彩燈先。"],
+  ["搵到喇！", "啲燈一着，就見到碌木頭伸咗條樹枝出嚟。唔長唔短，啱啱好！"],
+  ["就係呢條喇！", "我哋幫條樹枝綁咗個蝴蝶結，收埋喺夾萬。趁餅仔未搵到嚟，快啲洗碟！"],
+  ["乾淨到識反光！", "餅仔仲喺度聞嚟聞去。羊咩咩就諗到點樣畀班朋友消磨時間喇。一齊包八隻餃子！"],
+  ["秘密訊息", "快啲提大家一齊嗌「生日快樂」！弊，餅仔一屁股坐咗落個鍵盤度。"],
+  ["傳咗出去喇！", "塊玻璃結晒霜，出面有隻小熊貓同我哋揮緊手。最後一位客人到喇！"],
+  ["齊人喇！", "夾定暗號先。最後一塊骨牌一跌低，大家就一齊嗌！"],
+  ["「生日快樂！」", "餅仔搖尾搖到差啲飛起！大家食咗雪糕先，跟住就輪到餅仔拆禮物喇！"],
+  ["仲差一步…", "羊咩咩唔記得咗夾萬密碼。餅仔隔住道門都聞到份禮物喇！快啲幫佢開夾萬啦！"]
+ ],
+ [
+  ["嘀嘀！让一让！", "车洗好了，去海边的路却堵了。谁把玩具高楼搭在路中间啦？"],
+  ["到海边啦！", "饼干带来了盘子，小羊带来九个饿得肚子咕咕叫的朋友。快做早饭吧！"],
+  ["九块松饼下肚……", "“热死我啦！”小羊还穿着一身厚毛衣呢。来，给它剪剪毛。"],
+  ["这下凉快了！", "小羊小声问：“咱们几点给饼干惊喜？”它的手表还停在昨天三点半。"],
+  ["滴答，滴答", "还有一小时！派对帽送到了。饼干更喜欢盒子里那张泡泡纸。"],
+  ["小狗长叶子了！", "最后那声“啪”，吓得饼干一头钻进树丛。出来时，半棵树都挂在身上。"],
+  ["又变回毛球啦！", "饼干抖了抖毛，水全甩到野餐垫上了。也好，菜洗完了，直接切吧！"],
+  ["开饭啦！", "“谁看见小飞了？”冰桶里传来一个小小的声音：“我在这儿！”"],
+  ["小飞，快暖暖！", "小飞想拍几张派对照。咱们的相机嘛，从去年夏天起就没出过沙滩包。"],
+  ["来，喊茄子！", "看最后一张照片！苹果树上有根特棒的树枝。摘几个苹果，凑近瞧瞧。"],
+  ["差一点儿！", "这根树枝还忙着长苹果呢。先别打扰它，咱们去给蛋糕裱花吧。"],
+  ["怎么有两个蛋糕？", "小羊用沙子又做了个蛋糕，还非要给每人切一块。"],
+  ["这蛋糕有点干", "饼干把它那块蛋糕埋了，顺手还埋了我的球鞋。鞋我还要穿呢！"],
+  ["什么东西叮当响？", "鞋里倒出一把螺丝，全是野餐桌上掉下来的！快分好，菜都要滑下去了。"],
+  ["桌子稳了！", "小飞说它带了黄瓜寿司卷。打开一看，只有黄瓜。好吧，咱们自己卷！"],
+  ["露出一小截！", "饼干在野餐垫旁边刨了个坑。露出来的那截，会不会就是咱们要找的树枝？"],
+  ["老了几千万年", "居然是恐龙化石！这个还是送博物馆吧。天快黑了，快把彩灯接上。"],
+  ["找到啦！", "彩灯一亮，就看见一截木头上伸出根小树枝。大小刚刚好，砍下来吧！"],
+  ["就是这根！", "系个蝴蝶结，藏进保险箱。趁饼干还没找过来，赶紧把盘子洗了！"],
+  ["盘子亮闪闪", "饼干正到处闻呢。小羊招呼大家：“都别闲着，来包八个小饺子！”"],
+  ["悄悄发条消息", "得告诉大家待会儿一起喊“惊喜”！可饼干刚刚一屁股坐在了键盘上……"],
+  ["发出去啦！", "一只小熊猫正隔着结霜的玻璃朝咱们招手。最后一位客人到了！"],
+  ["人齐了！", "咱们约个暗号。等最后一块多米诺骨牌倒下，大家就一起喊！"],
+  ["“惊喜！”", "饼干的尾巴摇得太快，差点儿飞起来！先给大家分冰淇淋，再拆礼物。"],
+  ["哎呀，还有件事……", "小羊把密码忘了。饼干隔着门都闻到礼物的味儿了！快帮它打开保险箱吧。"]
+ ]
+];
+const intro='Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.';
+const ending='Biscuit got his stick. He named it Sticky. Then he dropped it at your feet. Best. Birthday. Ever.';
+let langIndex=0,hintKey='';
+function t(key){
+ return langIndex===2?key:words[key]?.[langIndex]??key
+}
+function languagePicker(){
+ return '<div class="languages" role="group" aria-label="'+t('Language')+'">'+languages.map(({key,tag,label},i)=>
+  '<button type="button" lang="'+tag+'" aria-pressed="'+(i===langIndex)+'" data-language="'+key+'">'+label+'</button>'
+ ).join('')+'</div>'
+}
+function localize(){
+ langIndex=Math.max(0,languages.findIndex(item=>item.key===saved.lang));
+ saved.lang=languages[langIndex].key;
+ document.documentElement.lang=languages[langIndex].tag;
+ $('storyLang').innerHTML=languagePicker();
+ for(const [el,text] of [
+  [$('game'),'Play with one finger or the mouse'],[$('level'),'Birthday album'],
+  [$('cash'),'Visit the coin shop'],[$('pause'),'Pause and settings'],
+  [bar,'Activity progress'],[$('tools'),'Scrub, rinse and polish']
+ ])el.setAttribute('aria-label',t(text));
+ $('loading').textContent=t('Getting ready…');$('audioTip').textContent=t('Tap to enable sound');
+ const desc=document.querySelector('meta[name="description"]');
+ if(desc)desc.content=[ '幫餅仔搞個一歲生日派對！單手玩勻 26 個小遊戲，聽盡 80 款 ASMR 聲效。','给饼干办一场海滩生日派对！单手玩遍 26 个小游戏，听遍 80 种 ASMR 音效。','Throw Biscuit his first birthday party at the beach. 26 different one-finger games, 80 ASMR sounds and a very special stick.'][langIndex];
+}
+function languageClick(e){
+ const key=e.target.closest('[data-language]')?.dataset.language;
+ if(!key||!languages.some(v=>v.key===key))return false;
+ if(key===saved.lang)return true;
+ saved.lang=key;localize();save();
+ if($('play').hidden)cover();
+ else{
+  updateTitle();hint(hintKey);updateChain();pause();resize()
+ }
+ const area=$('play').hidden?$('storyLang'):$('panel');
+ area.querySelector('[data-language="'+key+'"]')?.focus?.({preventScroll:true});
+ return true
+}
+function updateTitle(){
+ $('title').textContent=t(job.name);document.title='Pocket Pop • '+t(job.name)
+}
+function updateChain(){
+ $('combo').textContent=chain+' '+t('chain')+(mult>1?'  ×'+mult:'')
+}
+function progressLine(best){
+ const ratio=saved.level+' / '+list.length;
+ return ['完成咗 '+ratio+' 關 · 最高連擊 '+best,'已完成 '+ratio+' 关 · 最高连击 '+best,saved.level+' of '+list.length+' games complete · Best chain '+best][langIndex]
+}
+function bankNote(n){
+ return ['過關就可以再袋 '+n+' 個金幣。','过关后还能拿到 '+n+' 枚金币。','Finish this job to bank '+n+' more.'][langIndex]
+}
+function noteAt(i){return (storyTranslations[langIndex]||notes)[i]}
 const localKey='pocket.pop.birthday.v1';
-let saved={level:0,bank:0,best:0,mode:2,music:true,light:matchMedia('(prefers-reduced-motion: reduce)').matches,style:0,bought:[0],done:[]};
+let saved={lang:'yue',level:0,bank:0,best:0,mode:2,music:true,light:matchMedia('(prefers-reduced-motion: reduce)').matches,style:0,bought:[0],done:[]};
 try{
  const data=JSON.parse(localStorage.getItem(localKey)||localStorage.getItem('pocket.pop.v1')||'{}');
  for(const key of Object.keys(saved))if(typeof data[key]===typeof saved[key])saved[key]=data[key]
@@ -155,7 +430,7 @@ const sound=(()=>{
  function flag(show){
   const msg=$('audioTip');
   if(msg)msg.hidden=!show;
-  if(show&&audition)sampleStatus('Tap again to start audio')
+  if(show&&audition)sampleStatus(t('Tap again to start audio'))
  }
  function recover(){
   if(ctx?.state!=='running')return;
@@ -333,8 +608,8 @@ const sound=(()=>{
  function sample(i,el){
   closeShelf();
   let a=audition={el,i};el.classList.add('waiting');el.setAttribute('aria-pressed','true');
-  const k=packOf(i),j=i-bounds[k],label=families[k]+' '+(j+1);
-  sampleStatus(label+' · Loading…');
+  const k=packOf(i),j=i-bounds[k],label=t(families[k])+' '+(j+1);
+  sampleStatus(label+' · '+t('Loading…'));
   whenReady(()=>{
    if(a!==audition)return;
    const fromCache=decoded.has(k);
@@ -343,7 +618,7 @@ const sound=(()=>{
     if(a!==audition||!dialog.open)return;
     if(!buf||ctx.state!=='running'){
      if(fromCache)short(i,200,.72,0,'shelf');
-     sampleStatus('Short preview only. Tap again to load the full sound.');
+     sampleStatus(t('Short preview only. Tap again to load the full sound.'));
      el.classList.remove('waiting');el.removeAttribute('aria-pressed');audition=null;return
     }
     // Each original close-up is paired with its own section of a longer take.
@@ -351,10 +626,10 @@ const sound=(()=>{
     let s=6*n+.11+part*.71;
     if(fromCache)short(i,200,.56,0,'shelf');
     el.classList.remove('waiting');el.classList.add('play');
-    sampleStatus(label+' · '+d.toFixed(1)+' seconds');
+    sampleStatus(label+' · '+d.toFixed(1)+' '+t('seconds'));
     voice(buf,s,d,200,.86,{rise:.074,tail:.24,group:'shelf',done(){
      if(a!==audition)return;el.classList.remove('play');el.removeAttribute('aria-pressed');audition=null;
-     sampleStatus('Tap a sound to hear it again.')
+     sampleStatus(t('Tap a sound to hear it again.'))
     }})
    });
   })
@@ -464,7 +739,8 @@ function resize(){
  background();if(game&&dialog.open&&!loading)draw(0)
 }
 function hint(str){
- $('hint').textContent=str;$('hint').classList.toggle('long',str.length>23)
+ hintKey=str;const text=t(str);
+ $('hint').textContent=text;$('hint').classList.toggle('long',text.length>(langIndex===2?23:10))
 }
 function changeTool(n){
  if(phase!==n)sound.fadeTrail(.16);
@@ -495,7 +771,7 @@ function hit(x,y,p,id){
  const next=min(1,p);bonus+=(next-progress)*(mult-1)*24;progress=next;
  let before=earned;earned=floor(24*progress+bonus);
  if(chain>=3){
-  $('combo').textContent=chain+' chain'+(mult>1?'  ×'+mult:'');$('combo').hidden=false;
+  updateChain();$('combo').hidden=false;
   if(old<mult){play(80,x,.34);pulse($('combo'));burst(x,y,17)}
  }
  if(time-gate>.065){
@@ -524,7 +800,7 @@ async function start(n){
  sound.stop();
  const turn=++session;level=n;job=list[level];game=null;hold=null;loading=true;
  sound.preload(firstSound(job));dialog.close();$('win').hidden=true;$('combo').hidden=true;footer.hidden=false;$('tools').innerHTML='';
- $('play').classList.toggle('fullboard',job.fn!=='shine');footer.classList.toggle('simple',job.bg!=='car');$('title').textContent=job.name;document.title='Pocket Pop • '+job.name;
+ $('play').classList.toggle('fullboard',job.fn!=='shine');footer.classList.toggle('simple',job.bg!=='car');updateTitle();
  $('number').textContent=(level+1)+' / '+list.length;
  sound.accompany();
  $('play').classList.toggle('washing',job.bg==='car');resize();
@@ -543,7 +819,7 @@ async function start(n){
   // These three photographs are optional. The camera also works offline
   // with the illustrated views while a slow image request is pending.
   if(job.fn==='workshop'&&job.idx===1)for(const name of photographs)preload(name).catch(()=>{});
- }catch(e){if(session===turn){loading=true;show('Try again','<p>This activity could not load. Check your connection and try again.</p>'+button('Retry','retry','prime'),false)}console.error(e)}
+ }catch(e){if(session===turn){loading=true;show(t('Try again'),'<p>'+t('This activity could not load. Check your connection and try again.')+'</p>'+button(t('Retry'),'retry','prime'),false)}console.error(e)}
  finally{clearTimeout(delay);if(turn===session)$('loading').hidden=true}
 }
 function sparkle(x,y,r,col){
@@ -658,34 +934,34 @@ window.visualViewport?.addEventListener('resize',fit);
 window.addEventListener('pageshow',fit);
 document.addEventListener('visibilitychange',()=>{release();prev=0;if(document.hidden)sound.background();else sound.unlock()});
 const button=(label,action,more='')=>'<button class="wide '+more+'" data-do="'+action+'">'+label+'</button>';
-const money=n=>'<span class="money"><img src="i0.webp" alt="Coins">'+n.toLocaleString('en-US')+'</span>';
+const money=n=>'<span class="money"><img src="i0.webp" alt="'+t('Coins')+'">'+n.toLocaleString('en-US')+'</span>';
 
 function show(title,body,close=true){
  dialog.classList.toggle('note',!close);
  release();sound.fadeTrail(.1);sound.closeShelf();
- $('panel').innerHTML='<div class="paneltop"><h2>'+title+'</h2>'+(close?'<button class="close" data-do="close" aria-label="Close">×</button>':'')+'</div>'+body;
+ $('panel').innerHTML='<div class="paneltop"><h2>'+title+'</h2>'+(close?'<button class="close" data-do="close" aria-label="'+t('Close')+'">×</button>':'')+'</div>'+body;
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0
 }
 const modes=['Off','ASMR only','All sounds'];
 function pause(){
- show('Pocket Pop','<p>'+saved.level+' of '+list.length+' games done · Best chain '+max(saved.best,peak)+'</p><p>Chain five moves to double your coins. Keep going for up to 5×.</p>'+
- button('Sound <b>'+modes[saved.mode]+'</b>','sound')+
- button(saved.mode===2?'Music <b>'+(saved.music?'On':'Off')+'</b>':'Enable all sounds and music','music')+
- button('Effects <b>'+(saved.light?'Reduced':'Full')+'</b>','effect')+
- button('Birthday album','choose')+button('Listen to 80 sounds','samples')+
- button('Coin shop '+money(saved.bank),'shop')+
- button('Resume','close','prime'))
+ show('Pocket Pop',languagePicker()+'<p>'+progressLine(max(saved.best,peak))+'</p><p>'+t('Chain five moves to double your coins. Keep going for up to 5×.')+'</p>'+
+ button(t('Sound')+' <b>'+t(modes[saved.mode])+'</b>','sound')+
+ button(saved.mode===2?t('Music')+' <b>'+t(saved.music?'On':'Off')+'</b>':t('Enable all sounds and music'),'music')+
+ button(t('Effects')+' <b>'+t(saved.light?'Reduced':'Full')+'</b>','effect')+
+ button(t('Birthday album'),'choose')+button(t('Listen to 80 sounds'),'samples')+
+ button(t('Coin shop')+' '+money(saved.bank),'shop')+
+ button(t('Resume'),'close','prime'))
 }
 function shop(){
  const styles=['Sparkles','Candy hearts','Pearl bubbles','Gold stars','Confetti'],costs=[0,100,360,750,1300];
- show('Coin shop','<p>Spend coins on a new trail for every activity.</p>'+money(saved.bank)+(earned&&!finish?'<p>Finish this job to bank '+earned+' more.</p>':'')+styles.map((v,i)=>{
+ show(t('Coin shop'),'<p>'+t('Spend coins on a new trail for every activity.')+'</p>'+money(saved.bank)+(earned&&!finish?'<p>'+bankNote(earned)+'</p>':'')+styles.map((v,i)=>{
   let owned=saved.bought.includes(i),chosen=saved.style===i;
-  return '<button '+(!owned&&saved.bank<costs[i]?'disabled':'')+' data-do="style'+i+'" class="wide">'+v+(chosen?'<b>In use</b>':owned?'<b>Use</b>':money(costs[i]))+'</button>'
- }).join('')+button('Done','close','prime'))
+  return '<button '+(!owned&&saved.bank<costs[i]?'disabled':'')+' data-do="style'+i+'" class="wide">'+t(v)+(chosen?'<b>'+t('In use')+'</b>':owned?'<b>'+t('Use')+'</b>':money(costs[i]))+'</button>'
+ }).join('')+button(t('Done'),'close','prime'))
 }
 function sampleMenu(){
  sound.solo(true);
- show('Sound shelf','<p id="sampleStatus" role="status">Tap to hear a full sound, even when game audio is off.</p>'+families.map((name,k)=>'<h3>'+name+'</h3><div class="sounds">'+seq(bounds[k+1]-bounds[k],j=>'<button class="sample" aria-label="'+name+' '+(j+1)+'" data-do="cue'+(bounds[k]+j)+'">'+(j+1)+'</button>').join('')+'</div>').join('')+button(saved.level===list.length?'Birthday album':'Settings',saved.level===list.length?'choose':'pause','prime'))
+ show(t('Sound shelf'),'<p id="sampleStatus" role="status">'+t('Tap to hear a full sound, even when game audio is off.')+'</p>'+families.map((name,k)=>'<h3>'+t(name)+'</h3><div class="sounds">'+seq(bounds[k+1]-bounds[k],j=>'<button class="sample" aria-label="'+t(name)+' '+(j+1)+'" data-do="cue'+(bounds[k]+j)+'">'+(j+1)+'</button>').join('')+'</div>').join('')+button(t(saved.level===list.length?'Birthday album':'Settings'),saved.level===list.length?'choose':'pause','prime'))
 }
 
 function previewImg(it,i){
@@ -725,29 +1001,31 @@ function select(){
  const end=saved.level===list.length;
  const cards=list.map((it,i)=>{
   const cleared=i<saved.level;
-  const text=cleared?(notes[i]?.[1]||'Biscuit got his stick. He named it Sticky.'):'';
-  return '<div class="memory'+(cleared?' collected':'')+'">'+previewImg(it,i)+'<div><b>'+(i+1)+'. '+it.name+(cleared?' ✓':i===saved.level?' · Next':'')+'</b>'+(text?'<p>'+text+'</p>':'')+'</div></div>'
+  const text=cleared?(noteAt(i)?.[1]||t('Biscuit got his stick. He named it Sticky.')):'';
+  return '<div class="memory'+(cleared?' collected':'')+'">'+previewImg(it,i)+'<div><b>'+(i+1)+'. '+t(it.name)+(cleared?' ✓':i===saved.level?' · '+t('Next'):'')+'</b>'+(text?'<p>'+text+'</p>':'')+'</div></div>'
  }).join('');
- show('Birthday album','<p>'+saved.level+' of '+list.length+' games complete · Best chain '+saved.best+'</p>'+
-  (end?button('Listen to 80 sounds','samples')+button('Start a new story','newStory'):'')+
-  '<div class="memory">'+previewImg({fn:'shine',bg:'birthday'},0)+'<div><b>Biscuit’s Birthday</b><p>Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.</p></div></div>'+cards+
-  button(end?'The End':'Back to the party','close','prime'))
+ show(t('Birthday album'),'<p>'+progressLine(saved.best)+'</p>'+
+  (end?button(t('Listen to 80 sounds'),'samples')+button(t('Start a new story'),'newStory'):'')+
+  '<div class="memory">'+previewImg({fn:'shine',bg:'birthday'},0)+'<div><b>'+t('Biscuit’s Birthday')+'</b><p>'+t(intro)+'</p></div></div>'+cards+
+  button(t(end?'The End':'Back to the party'),'close','prime'))
 }
 function postcard(){
- let [title,line]=notes[level],next=list[saved.level];
- show(title,'<div class="ticket">'+previewImg(next,saved.level)+'<b>'+saved.level+' / '+list.length+' done</b>'+money(earned)+'</div><p>'+line+'</p>'+button('Next · '+next.name,'next','prime'),false)
+ let [title,line]=noteAt(level),next=list[saved.level];
+ const count=saved.level+' / '+list.length;
+ const stamp=['過咗 '+count+' 關','已过 '+count+' 关',count+' done'][langIndex];
+ show(title,'<div class="ticket">'+previewImg(next,saved.level)+'<b>'+stamp+'</b>'+money(earned)+'</div><p>'+line+'</p>'+button(t('Next')+' · '+t(next.name),'next','prime'),false)
 }
 function cover(){
  const end=saved.level>=list.length,continuing=!end&&saved.level>0;
  loading=true;game=null;hold=null;
  $('play').hidden=true;$('story').hidden=false;$('story').classList.toggle('ending',end);
- document.title='Pocket Pop • '+(end?'Happy birthday, Biscuit!':'Biscuit’s Birthday');
- $('brand').innerHTML=end?'Happy <span>Birthday!</span>':'Pocket <span>Pop</span>';
- $('ribbon').textContent=end?'Biscuit turns one!':'Biscuit’s Birthday';
- $('storyText').textContent=end?'Biscuit got his stick. He named it Sticky. Then he dropped it at your feet. Best. Birthday. Ever.':continuing?notes[saved.level-1][1]:'Biscuit turns one today! He asked for a stick. The sheep booked the whole beach.';
+ document.title='Pocket Pop • '+t(end?'Happy birthday, Biscuit!':'Biscuit’s Birthday');
+ $('brand').innerHTML=end?['生日<span>快樂！</span>','生日<span>快乐！</span>','Happy <span>Birthday!</span>'][langIndex]:'Pocket <span>Pop</span>';
+ $('ribbon').textContent=t(end?'Biscuit turns one!':'Biscuit’s Birthday');
+ $('storyText').textContent=end?t(ending):continuing?noteAt(saved.level-1)[1]:t(intro);
  $('medal').hidden=!end;
- if(end)$('medal').innerHTML='The End · 26 / 26 &nbsp; '+money(saved.bank);
- $('storyGo').textContent=end?'See the album':continuing?'Continue · '+list[saved.level].name:'Start the party';
+ if(end)$('medal').innerHTML=t('The End')+' · 26 / 26 &nbsp; '+money(saved.bank);
+ $('storyGo').textContent=end?t('See the album'):continuing?t('Continue')+' · '+t(list[saved.level].name):t('Start the party');
  $('storyGo').disabled=false;
 }
 function finale(){
@@ -764,7 +1042,9 @@ $('audioTip').onclick=()=>{audioOn();play(14)};
 $('pause').onclick=()=>{audioOn();if(!finish){play(82);pause()}};
 $('level').onclick=()=>{audioOn();if(!finish){play(82);select()}};
 $('cash').onclick=()=>{audioOn();if(!finish){play(80,200,.35);shop()}};
+$('storyLang').addEventListener('click',languageClick);
 dialog.addEventListener('click',e=>{
+ if(languageClick(e))return;
  let el=e.target.closest('[data-do]');if(!el)return;
  audioOn();let v=el.dataset.do;
  if(v.startsWith('cue')){
@@ -780,12 +1060,12 @@ dialog.addEventListener('click',e=>{
   else saved.music=!saved.music;
   save();sound.score();pause();
  }
- if(v==='effect'){saved.light=!saved.light;save();el.querySelector('b').textContent=saved.light?'Reduced':'Full'}
+ if(v==='effect'){saved.light=!saved.light;save();el.querySelector('b').textContent=t(saved.light?'Reduced':'Full')}
  if(v==='pause'){sound.solo(false);pause()}
  if(v==='choose'){sound.solo(false);select()}
  if(v==='samples')sampleMenu();
  if(v==='shop')shop();
- if(v==='newStory')show('Another birthday?','<p>Start a fresh story from the car wash? Your coins, best chain and trails stay yours.</p>'+button('Keep this ending','close')+button('Begin a new story','reset','prime'));
+ if(v==='newStory')show(t('Another birthday?'),'<p>'+t('Start a fresh story from the car wash? Your coins, best chain and trails stay yours.')+'</p>'+button(t('Keep this ending'),'close')+button(t('Begin a new story'),'reset','prime'));
  if(v==='reset'){
   saved.level=0;saved.done=[];save();dialog.close();sound.score(-1);cover()
  }
@@ -796,5 +1076,5 @@ dialog.addEventListener('click',e=>{
  }
 });
 window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!dialog.open&&!loading&&!finish){e.preventDefault();pause()}});
-cover();requestAnimationFrame(loop)
+localize();cover();requestAnimationFrame(loop)
 })();

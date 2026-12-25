@@ -208,3 +208,64 @@ dialog{max-height:min(90dvh,calc(100dvh - env(safe-area-inset-bottom,0px) - env(
  .note .prime{min-height:44px}
 }
 @media(prefers-reduced-motion:no-preference){.wordmark{animation:bob 4.5s ease-in-out infinite}@keyframes bob{50%{translate:0 4px}}}
+
+/* The picker stays on the invitation and inside pause, away from play gestures. */
+:root{--hk:"PingFang HK","Noto Sans CJK HK","Microsoft JhengHei","PingFang TC","Noto Sans CJK TC",sans-serif;--cn:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+html[lang|=yue] body{font-family:Pop,var(--hk)}
+html[lang|=zh] body{font-family:Pop,var(--cn)}
+.languages{display:grid;grid-template-columns:1.23fr 1fr 1fr;gap:2px;width:100%;border-radius:24px;background:#173c7010;color:#214876;padding:3px;box-shadow:inset 0 1px 2px #16477815}
+.languages button{position:relative;white-space:nowrap;border-radius:22px;font-size:clamp(13px,3.65vw,16px);min-height:38px;line-height:1.15;letter-spacing:0;padding:4px 0}
+.languages button:before{content:"";position:absolute;inset:-4px 0}
+.languages [lang|=yue]{font-family:var(--hk)}
+.languages [lang|=zh]{font-family:var(--cn)}
+.languages [aria-pressed=true]{color:white;background:#164f86;box-shadow:0 2px 3px #0d477f42,inset 0 1px #ffffff45}
+#storyLang{width:100%;min-width:0;margin-top:clamp(13px,2.2dvh,25px)}
+#panel .languages{margin:3px 0 10px}
+.invitation{bottom:max(calc(var(--edge) + 5px),3.2dvh);padding-bottom:clamp(10px,1.8dvh,22px)}
+html:not([lang=en]) :is(#ribbon,#hint,#storyGo,#combo,#title,.note .prime,h2,.prime){-webkit-text-stroke:0;letter-spacing:0}
+html:not([lang=en]) #title{font-weight:900;line-height:1.28;text-shadow:0 -.055em #094780,0 .055em #094780,-.055em 0 #094780,.055em 0 #094780,-.042em -.042em #094780,.042em -.042em #094780,.042em .042em #094780,-.042em .042em #094780}
+html:not([lang=en]) .ending #brand{-webkit-text-stroke:0;font-weight:900;letter-spacing:.02em}
+html:not([lang=en]) #ribbon{line-height:1.17}
+html:not([lang=en]) #storyText{font-size:clamp(15px,min(4.8vw,2.5dvh),25px);line-height:1.44;line-break:strict}
+html:not([lang=en]) #storyGo{font-size:clamp(18px,min(5.7vw,3.3dvh),30px)}
+html:not([lang=en]) .note p{line-height:1.55;line-break:strict}
+html:not([lang=en]) .ticket{font-size:clamp(14px,4vw,17px)}
+html:not([lang=en]) .memory p{font-size:15px;line-height:1.5}
+html:not([lang=en]) .memory{font-size:17px}
+html:not([lang=en]) #hint{line-height:1.44;line-break:strict}
+html:not([lang=en]) #hint.long{font-size:clamp(14px,4vw,20px)}
+@media(max-height:700px) and (orientation:portrait){
+ .invitation{padding:11px 11px 9px;bottom:calc(var(--edge) + 3px)}
+ #storyLang{margin-top:12px}
+ .languages button{min-height:35px}
+ .languages button:before{inset:-5px 0}
+ html:not([lang=en]) #storyText{font-size:clamp(14px,min(4.65vw,2.5dvh),17px)}
+ #storyGo{margin-top:8px}
+}
+@media(min-aspect-ratio:1/1){
+ .invitation{bottom:auto}
+ #storyLang{margin-top:min(3.8dvh,21px)}
+ #storyLang button{font-size:clamp(12px,min(2.2vw,3.5dvh),19px);min-height:clamp(32px,9.7dvh,45px)}
+ html:not([lang=en]) #storyText{font-size:clamp(15px,min(2.5vw,4dvh),27px)}
+ html:not([lang=en]) #storyGo{font-size:clamp(17px,min(3vw,4.7dvh),32px)}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #postcard{gap:4dvh}
+ .ending #postcard{gap:8dvh}
+ .invitation{padding:10px 10px 7px}
+ #storyGo{margin-top:7px;min-height:42px;padding:7px 4px}
+ #storyLang{margin-top:11px}
+ #ribbon{margin-top:.38em}
+ .languages{padding:2px}
+ #storyText,.ending #storyText,html:not([lang=en]) #storyText{font-size:clamp(13px,3.95dvh,16px);line-height:1.29}
+ html:not([lang=en]) #hint.long{font-size:clamp(14px,2.1vw,18px)}
+}
+@media(max-height:355px) and (orientation:landscape){
+ #postcard{gap:3dvh}
+ #brand{font-size:min(6.7vw,9dvh)}
+ #ribbon{font-size:13px}
+ .ending #postcard{gap:7.4dvh}
+ .ending #medal{font-size:13px}
+ #storyLang button{font-size:12px}
+ #storyGo{min-height:39px}
+}
